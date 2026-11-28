@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Autorouting Journey Storyboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/fonts/fonts.css"><!-- local fonts: works offline -->
+<style>
+/* Direction: reference kit from the mood board. Near-black with film grain and a faint dot grid,
+   graphite panels, one peach-copper accent with a soft glow for live things, white primary button,
+   Geist + Geist Mono, uppercase copper mono labels; spec-sheet dimension lines stay on the board.
+   VOICE  product storyboard: a shipped-looking SaaS shown scene by scene, calm and technical
+   IDEA   a bare PCB on a black bench: dotted drill grid, copper traces, a pulse of current
+   PICTURE the live board itself, rotating side A to side B, routing, draggable, exporting
+   COLOUR black and white board and UI; one pale-blue highlight only on powered nets, with a soft halo
+   TYPE   Space Grotesk for UI and titles, JetBrains Mono for readouts only
+   LAYOUT stepper across the top, story column left, app screen right; phone: screen first, story below */
+
+/* Theme tokens. Swap these when the mood board lands; everything else reads from them. */
+:root{color-scheme:dark;
+--bg:#0d0d0e;--panel:#171717;--panel2:#111111;--line:#2e2e2f;--dot:#232325;
+--ink:#ededed;--mute:#8e8e90;
+--mask:#0a0a0b;--mask2:#1f1f21;--silk:#e6e6e6;
+--copper:#e6e6e6;--copperB:#5e5e5e;--pulse:#ffffff;--em:#dda488;--power:#dda488;--spec:#9c7a68;
+--ok:#dda488;--warn:#ff6b57;--accent:#dda488;--accentInk:#0d0d0e;--active:#322c27;--pri:#ffffff;--priInk:#0d0d0e;
+--r:14px;--ri:10px;--display:'Geist',system-ui,sans-serif;--mono:'Geist Mono',ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 var(--display);overflow-x:clip;
+background-image:radial-gradient(var(--dot) 1.2px,transparent 1.3px);background-size:22px 22px}
+button,input,select{font:inherit;color:inherit}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;opacity:.07;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.story h3,.kpi span,th{font-family:var(--mono);text-transform:uppercase;letter-spacing:.06em;font-size:11px;color:var(--accent)}
+.chip[aria-pressed=true],.seg button[aria-pressed=true]{background:var(--active);color:var(--accent);border-color:var(--accent)}
+.plist button[aria-pressed=true]{background:var(--active)}
+.bar i,.meter i{box-shadow:0 0 12px var(--accent)}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.wrap{max-width:1320px;margin:0 auto}
+h1{font:600 clamp(32px,4.6vw,52px)/1.05 var(--display);letter-spacing:-.03em;margin:0 0 10px;text-wrap:balance}
+.lede{color:var(--mute);margin:0;max-width:66ch}
+.steps{display:flex;gap:8px;overflow-x:auto;padding:18px 0 4px;scroll-snap-type:x mandatory}
+.steps button{font:500 14px var(--mono);flex:none;scroll-snap-align:start;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:9px 16px 9px 10px;display:flex;gap:10px;align-items:center;min-height:44px;white-space:nowrap}
+.steps button b{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--panel2);font:600 13px var(--mono)}
+.steps button[aria-current=step]{border-color:var(--accent);background:var(--active);box-shadow:0 0 18px -6px var(--accent)}
+.steps button[aria-current=step] b{background:var(--accent);color:var(--accentInk)}
+.steps button.done b{color:var(--ok)}
+.stage{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:24px;margin-top:18px;align-items:start}
+.story{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:22px}
+.story h2{font:600 28px/1.1 var(--display);letter-spacing:-.02em;margin:0 0 12px}
+.story .as{border-left:2px solid var(--accent);padding-left:12px;margin:0 0 16px;color:var(--ink)}
+.story h3{font-size:14px;color:var(--mute);margin:16px 0 6px;font-weight:500}
+.story ul{margin:0;padding-left:18px}
+.story li{margin:4px 0}
+.story .try{background:var(--panel2);border-radius:10px;padding:10px 12px;margin-top:16px;font-size:15px}
+.nav{display:flex;gap:10px;margin-top:18px}
+.btn{border:1px solid var(--line);background:var(--panel2);border-radius:6px;padding:10px 16px;min-height:44px;font:500 14px var(--mono)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:var(--priInk)}
+.btn.pri:disabled{opacity:.45;cursor:not-allowed}
+.btn.ghost{background:transparent}
+.btn.sm{min-height:36px;padding:6px 12px;font-size:14px}
+.screen{background:var(--panel);border:1px solid var(--line);border-radius:20px;overflow:hidden}
+.chrome{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--panel2)}
+.chrome i{width:10px;height:10px;border-radius:50%;background:var(--line);flex:none}
+.url{flex:1;background:var(--bg);border-radius:8px;padding:4px 12px;font:13px var(--mono);color:var(--mute);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.app{min-height:560px;background:var(--bg);background-image:radial-gradient(var(--dot) 1px,transparent 1.2px);background-size:18px 18px;position:relative}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700;letter-spacing:-.01em}
+.brand svg{width:22px;height:22px}
+.links{display:flex;gap:18px;color:var(--mute);font-size:14px;flex-wrap:wrap;align-items:center}
+.credits{font:600 13px var(--mono);border:1px solid var(--line);border-radius:999px;padding:4px 10px;color:var(--ink)}
+.pad{padding:24px}
+.hero{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:20px;align-items:center;padding:28px 24px 8px}
+.hero h4{font:600 clamp(32px,4vw,50px)/1.05 var(--display);letter-spacing:-.03em;margin:0 0 12px}
+.hero p{color:var(--mute);margin:0 0 18px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.scene3d{perspective:1100px;height:340px;display:grid;place-items:center;touch-action:pan-y;cursor:grab;user-select:none}
+.card3d{width:min(100%,460px);aspect-ratio:102/70;position:relative;transform-style:preserve-3d;transition:transform .9s cubic-bezier(.2,.7,.2,1)}
+.card3d.drag{transition:none}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.face.b{transform:rotateY(180deg)}
+.face svg{width:100%;height:100%;display:block;filter:drop-shadow(0 24px 30px rgba(0,0,0,.6))}
+.toggles{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:6px}
+.chip{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:6px 14px;min-height:36px;font-size:14px}
+.chip[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+.strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:12px;padding:16px 24px 24px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.tile b{display:block;margin-bottom:2px}
+.tile span{color:var(--mute);font-size:14px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;padding:0 24px 24px;color:var(--mute);font-size:14px;align-items:center}
+.tools span{border:1px dashed var(--line);border-radius:8px;padding:4px 10px}
+.form{max-width:420px;margin:28px auto;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:24px}
+.form h4{font-size:26px;margin:0 0 4px;letter-spacing:-.01em}
+label{display:block;font-size:14px;color:var(--mute);margin:14px 0 6px}
+input[type=email],input[type=password],input[type=text],input[type=number],select{width:100%;font-size:16px;background:var(--bg);border:1px solid var(--line);border-radius:var(--ri);padding:11px 12px;min-height:44px}
+.oauth{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
+.or{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:13px;margin:16px 0 0}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.err{color:var(--warn);font-size:14px;min-height:1.4em;margin-top:8px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+.drop{border:1.5px dashed var(--line);border-radius:var(--r);padding:28px;text-align:center;background:var(--panel);transition:border-color .2s}
+.drop.over{border-color:var(--accent)}
+.drop strong{display:block;font-size:20px;margin-bottom:4px}
+.drop p{color:var(--mute);margin:0 0 14px;font-size:14px}
+.file{display:flex;justify-content:space-between;gap:10px;align-items:center;background:var(--panel2);border-radius:10px;padding:10px 14px;margin-top:14px;font:13px var(--mono)}
+.file span{overflow-wrap:anywhere}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+th{color:var(--mute);font-weight:500}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+.panel h5{font-size:16px;margin:0 0 10px}
+.big{font:600 clamp(36px,5vw,56px)/1 var(--display);letter-spacing:-.02em;white-space:nowrap}
+.meter{height:10px;border-radius:99px;background:var(--panel2);overflow:hidden;margin:12px 0 6px;position:relative}
+.meter i{position:absolute;inset:0 auto 0 0;background:var(--ok);border-radius:99px;transition:width .4s}
+.meter.bad i{background:var(--warn)}
+.status{font-size:15px;margin:8px 0 14px}
+.status.ok{color:var(--ok)}.status.bad{color:var(--warn)}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;flex-wrap:wrap}
+.seg button{flex:1;background:transparent;border:0;padding:8px 10px;min-height:40px;font-size:14px;white-space:nowrap}
+
+.check{display:flex;gap:8px;align-items:center;color:var(--ink);font-size:15px;margin:12px 0 0}
+.check input{width:20px;height:20px;accent-color:var(--accent)}
+.packs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.packs button{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px;min-height:44px;font-size:14px}
+.gen{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px;padding:20px}
+.boardbox{background:#030405;border:1px solid var(--line);border-radius:var(--r);padding:12px;position:relative}
+.boardbox svg{width:100%;height:auto;display:block}
+.log{font:13px/1.7 var(--mono);color:var(--mute);height:260px;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.log div b{color:var(--ok);font-weight:600}
+.bar{height:6px;background:var(--panel2);border-radius:99px;overflow:hidden;margin:10px 0}
+.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.kpi span{display:block;color:var(--mute);font-size:13px}
+.kpi b{font:600 20px var(--mono);white-space:nowrap}
+.kpi em{font-style:normal;font-size:13px;margin-left:6px}
+.up{color:var(--warn)}.down{color:var(--ok)}
+.trace{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.draw .trace.anim{stroke-dasharray:1;stroke-dashoffset:1;animation:draw .9s ease-out forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.halo{fill:none;stroke:var(--power);stroke-linecap:round;stroke-linejoin:round;opacity:.14;animation:breathe 6s ease-in-out infinite alternate}
+@keyframes breathe{from{opacity:.08}to{opacity:.2}}
+.emglow{animation:breathe2 7s ease-in-out infinite alternate}
+@keyframes breathe2{from{opacity:.35}to{opacity:1}}
+.comp{cursor:grab}
+.comp.sel rect.body{stroke:var(--pulse);stroke-width:.5}
+.hint{position:absolute;left:24px;bottom:22px;font-size:13px;color:var(--mute);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px 10px}
+.fmt{display:grid;grid-template-columns:repeat(auto-fit,minmax(12em,1fr));gap:10px}
+.fmt label{margin:0;display:flex;gap:10px;align-items:flex-start;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;color:var(--ink);cursor:pointer;font-size:15px}
+.fmt label:has(input:checked){border-color:var(--accent)}
+.fmt input{margin-top:4px;accent-color:var(--accent)}
+.fmt small{display:block;color:var(--mute);font-size:13px}
+pre{overflow-x:auto;background:#030405;border:1px solid var(--line);border-radius:12px;padding:12px;font:13px/1.5 var(--mono);color:var(--silk);margin:0;max-height:220px}
+.toast{position:absolute;right:20px;top:70px;background:var(--panel2);border:1px solid var(--accent);border-radius:10px;padding:10px 14px;font-size:14px;opacity:0;transform:translateY(-6px);transition:.25s;pointer-events:none;max-width:320px}
+.toast.on{opacity:1;transform:none}
+.foot{color:var(--mute);font-size:13px;margin-top:22px}
+/* studio */
+.app{container:app/inline-size}
+.stage.wide{grid-template-columns:minmax(0,1fr)}
+.stage.wide .story{order:2;columns:3 18em;column-gap:28px}
+.stage.wide .story>*{break-inside:avoid}
+.mono{font:13px var(--mono);color:var(--mute)}
+.studio{display:grid;grid-template-rows:auto 1fr auto;min-height:660px;background:#000;position:relative}
+.sbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--panel)}
+.sname{display:flex;gap:10px;align-items:center;margin-right:auto;flex-wrap:wrap}
+.sname b{font:600 16px var(--display)}
+.udot{width:8px;height:8px;border-radius:50%;background:var(--power);box-shadow:0 0 8px var(--power)}
+.stools{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.stools .check{margin:0 6px;font:500 13px var(--mono)}
+.sgrid{display:grid;grid-template-columns:170px minmax(0,1fr) 270px;min-height:0}
+.sleft,.sright{background:var(--panel);padding:14px;overflow:auto;max-height:600px}
+.sleft{border-right:1px solid var(--line)}
+.sright{border-left:1px solid var(--line)}
+.shd{font:500 11px var(--mono);color:var(--accent);text-transform:uppercase;letter-spacing:.08em;margin:16px 0 8px}
+.shd:first-child{margin-top:0}
+.plist{display:grid;gap:2px}
+.plist button{display:flex;justify-content:space-between;gap:8px;background:transparent;border:1px solid transparent;border-radius:6px;padding:4px 8px;font:13px var(--mono);text-align:left;min-height:32px}
+.plist button:hover{border-color:var(--line)}
+.plist button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+.plist button.bad{color:var(--warn)}
+.plist span{color:var(--mute);white-space:nowrap}
+.lay label{display:flex;gap:8px;align-items:center;margin:4px 0;color:var(--ink);font:13px var(--mono);min-height:30px}
+.lay input{accent-color:var(--accent);width:16px;height:16px}
+.scanvas{padding:16px;display:grid;place-items:center;position:relative}
+.scanvas svg{width:100%;height:auto;max-height:560px;display:block}
+.scanvas .fig{position:absolute;left:18px;top:12px;font:500 11px var(--mono);color:var(--mute)}
+.insp h4{font:600 26px/1.1 var(--display);letter-spacing:-.02em;margin:0}
+.insp p{margin:4px 0 0}
+.xy{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.xy label{margin:10px 0 4px;font:12px var(--mono)}
+.xy input{font:16px var(--mono);padding:8px 10px;min-height:40px}
+.insp .kpi b{font-size:16px}
+.insp .kpi em{display:block;margin:0}
+.nets td,.nets th{font:12px var(--mono);padding:5px 4px}
+.unr{color:var(--warn)}
+.chip2{display:inline-block;font:500 12px var(--mono);border:1px solid var(--line);border-radius:999px;padding:3px 9px;margin:0 4px 4px 0}
+.chip2.bad{color:var(--warn);border-color:#5a261c}
+.chip2.ok{color:var(--ok);border-color:#5a4a1c}
+.sstat{display:flex;gap:18px;flex-wrap:wrap;padding:8px 14px;border-top:1px solid var(--line);background:var(--panel);font:12px var(--mono);color:var(--mute)}
+.sstat b{color:var(--ink);font-weight:500;white-space:nowrap}
+.leave{position:absolute;inset:0;background:#000c;display:grid;place-items:center;z-index:5;padding:16px}
+.leave[hidden]{display:none}
+.leave>div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px;max-width:380px}
+.leave h5{font:600 22px var(--display);margin:0 0 6px}
+.studio .toast{top:62px}
+@container app (max-width:900px){.sgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.scanvas{grid-column:1/-1;order:-1}.sleft,.sright{max-height:none;border:0;border-top:1px solid var(--line)}}
+@container app (max-width:540px){.sgrid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:980px){.stage{grid-template-columns:minmax(0,1fr)}.screen{order:-1}}
+@media(max-width:760px){.hero,.two,.gen{grid-template-columns:minmax(0,1fr)}.scene3d{height:260px}.links a{display:none}.app{min-height:0}}
+@media(max-width:600px){.oauth,.packs{grid-template-columns:minmax(0,1fr)}.pad{padding:16px}.gen{padding:14px}th,td{padding:6px 4px;font-size:13px}}
+@media(prefers-reduced-motion:reduce){.halo,.emglow{animation:none}.draw .trace.anim{animation:none;stroke-dashoffset:0}.card3d{transition:none}}
+</style>
+</head>
+<body>
+<div class="band"><div class="wrap">
+<h1>Autorouting SaaS: the first-board journey</h1>
+<p class="lede">An interactive storyboard of one hardware engineer taking a KiCad schematic from upload to a routed, exportable board. Every screen works: click through, drag parts, flip the board.</p>
+<nav class="steps" id="steps" aria-label="Storyboard scenes"></nav>
+<div class="stage">
+<aside class="story" id="story" aria-live="polite"></aside>
+<section class="screen" aria-label="App screen">
+<div class="chrome"><i></i><i></i><i></i><div class="url" id="url">lumetrace.app</div></div>
+<div class="app" id="app"></div>
+</section>
+</div>
+<p class="foot">Sample content: "Lumetrace" is a placeholder product name, and the board, prices and credit balance are invented to show the flow. Colours are theme tokens at the top of the stylesheet, ready to swap for the mood board.</p>
+</div></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- sample board ---------- */
+const BASE=[
+{id:'U1',t:'ESP32-S3',x:52,y:31,w:18,h:18,pads:57},
+{id:'U2',t:'LDO 3V3',x:24,y:14,w:9,h:6,pads:5},
+{id:'J1',t:'USB-C',x:7,y:32,w:7,h:12,pads:16},
+{id:'Y1',t:'40 MHz',x:74,y:13,w:7,h:4,pads:4},
+{id:'U3',t:'BME280',x:82,y:42,w:7,h:7,pads:8},
+{id:'J2',t:'SWD',x:84,y:56,w:10,h:4,pads:6},
+{id:'D1',t:'LED',x:30,y:52,w:4,h:3,pads:2},
+{id:'C1',t:'10µF',x:16,y:22,w:4,h:2.4,pads:2},
+{id:'C2',t:'10µF',x:34,y:22,w:4,h:2.4,pads:2},
+{id:'C3',t:'100nF',x:42,y:18,w:3.4,h:2,pads:2},
+{id:'C4',t:'100nF',x:66,y:42,w:3.4,h:2,pads:2},
+{id:'R1',t:'5.1k',x:16,y:42,w:3.4,h:2,pads:2},
+{id:'R2',t:'5.1k',x:16,y:47,w:3.4,h:2,pads:2},
+{id:'R3',t:'330Ω',x:38,y:52,w:3.4,h:2,pads:2},
+{id:'R4',t:'10k',x:70,y:24,w:3.4,h:2,pads:2},
+{id:'ANT',t:'Antenna',x:52,y:6,w:20,h:4,pads:1}];
+const NETS=[['J1','U2','VBUS'],['U2','C1','VBUS'],['U2','C2','3V3'],['C2','C3','3V3'],['C3','U1','3V3'],['J1','R1','CC1'],['J1','R2','CC2'],
+['J1','U1','USB_D+'],['J1','U1','USB_D-'],['Y1','U1','XTAL'],['R4','U1','EN'],['U1','C4','3V3'],['U1','U3','SDA'],['U1','U3','SCL'],
+['U1','J2','SWDIO'],['U3','J2','GND'],['U1','R3','GPIO2'],['R3','D1','LED'],['U1','ANT','RF']];
+const SCALE=.5; /* 1 board unit = 0.5 mm, board is 50 x 32 mm */
+let comps=BASE.map(c=>({...c}));
+const totalPads=BASE.reduce((a,c)=>a+c.pads,0);
+
+const byId=id=>comps.find(c=>c.id===id);
+function route(n,i){
+  const a=byId(n[0]),b=byId(n[1]);
+  const off=((i%3)-1)*1.1;
+  let ax=a.x,ay=a.y+off,bx=b.x,by=b.y+off;
+  const dx=bx-ax,dy=by-ay,sx=Math.sign(dx)||1,sy=Math.sign(dy)||1;
+  let mid;
+  if(Math.abs(dx)>Math.abs(dy)) mid=[bx-sx*Math.abs(dy),ay]; else mid=[ax,by-sy*Math.abs(dx)];
+  const len=Math.hypot(mid[0]-ax,mid[1]-ay)+Math.hypot(bx-mid[0],by-mid[1]);
+  return {d:`M${ax.toFixed(2)} ${ay.toFixed(2)}L${mid[0].toFixed(2)} ${mid[1].toFixed(2)}L${bx.toFixed(2)} ${by.toFixed(2)}`,len,layer:i%3===1?'B':'F',a:[ax,ay],b:[bx,by]};
+}
+function metrics(){
+  const r=NETS.map(route);
+  const len=r.reduce((s,x)=>s+x.len,0)*SCALE;
+  const vias=r.filter(x=>x.layer==='B').length*2;
+  const y=byId('Y1'),u=byId('U1'),an=byId('ANT');
+  const xd=Math.hypot(y.x-u.x,y.y-u.y)*SCALE;
+  const em=Math.max(0,Math.min(100,Math.round(20+xd*2+Math.max(0,30-Math.hypot(an.x-u.x,an.y-u.y))*1.2)));
+  return {len,vias,xd,em};
+}
+
+/* ---------- board renderer ---------- */
+function boardSVG(o={}){
+  const side=o.side||'F', r=NETS.map(route);
+  const grid=[];for(let x=4;x<100;x+=4)for(let y=4;y<64;y+=4)grid.push(`<circle cx="${x}" cy="${y}" r=".22"/>`);
+  const tr=(lay,col,w)=>r.map((x,i)=>x.layer===lay&&!(o.dirty&&o.dirty.has(i))&&!(o.hide&&o.hide[lay])?`<path class="trace${o.anim&&(!o.only||o.only.has(i))?' anim':''}" pathLength="1" d="${x.d}" stroke="${col}" stroke-width="${w}" style="animation-delay:${o.anim?(o.only?0:i*0.16):0}s" data-n="${i}"/>`:'').join('');
+  const front=side==='F';
+  const topCol='var(--copper)',botCol='var(--copperB)';
+  let traces=front?`<g opacity=".35">${tr('B',botCol,.4)}</g>${tr('F',topCol,.5)}`:`<g opacity=".3">${tr('F',topCol,.4)}</g>${tr('B','#9a9da1',.5)}`;
+  const vias=r.filter((x,i)=>x.layer==='B'&&!(o.dirty&&o.dirty.has(i))).map(x=>[x.a,x.b].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r=".9" fill="var(--mask)" stroke="var(--copper)" stroke-width=".45"/>`).join('')).join('');
+  const PWR=new Set(['VBUS','3V3']);
+  const pulses=o.pulse?r.map((x,i)=>PWR.has(NETS[i][2])&&x.layer===side&&!(o.dirty&&o.dirty.has(i))?`<path class="halo" d="${x.d}" stroke-width="2.6"/><path class="trace" d="${x.d}" stroke="var(--power)" stroke-width=".55"/>`:'').join(''):'';
+  const em=o.em?['U1','Y1','ANT'].map((id,k)=>{const c=byId(id);const rr=id==='U1'?13:id==='ANT'?12:7;return `<circle class="emglow" cx="${c.x}" cy="${c.y}" r="${rr}" fill="url(#emg)"/>`}).join(''):'';
+  const rat=o.dirty?[...o.dirty].map(i=>{const a=byId(NETS[i][0]),b=byId(NETS[i][1]);return `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="var(--silk)" stroke-width=".25" stroke-dasharray=".8 .7" opacity=".75"/>`}).join(''):'';
+  const parts=comps.map(c=>{
+    const pads=[];const n=Math.min(c.pads,c.w>10?10:2);
+    if(n>2){for(let k=0;k<n;k++){const px=c.x-c.w/2+1.2+k*(c.w-2.4)/(n-1);pads.push(`<rect x="${px-.4}" y="${c.y-c.h/2-1}" width=".8" height="1.2"/><rect x="${px-.4}" y="${c.y+c.h/2-.2}" width=".8" height="1.2"/>`)}}
+    else pads.push(`<rect x="${c.x-c.w/2-.6}" y="${c.y-.7}" width="1" height="1.4"/><rect x="${c.x+c.w/2-.4}" y="${c.y-.7}" width="1" height="1.4"/>`);
+    const fs=c.w>8?2.2:1.5;
+    return `<g class="comp${o.sel===c.id?' sel':''}" data-id="${c.id}"><g fill="var(--copper)">${pads.join('')}</g>
+    <rect class="body" x="${c.x-c.w/2}" y="${c.y-c.h/2}" width="${c.w}" height="${c.h}" rx=".6" fill="${c.id==='ANT'?'none':'#000'}" stroke="${o.bad&&o.bad.has(c.id)?'var(--warn)':c.id==='ANT'?'var(--copper)':'#6a6c70'}" stroke-width="${o.bad&&o.bad.has(c.id)?.6:c.id==='ANT'?.6:.3}"/>
+    <text x="${c.x}" y="${c.y+(c.h>5?-0.4:.55)}" font-size="${fs}" text-anchor="middle" fill="var(--silk)" font-family="JetBrains Mono,monospace">${c.id}</text>
+    ${c.h>5?`<text x="${c.x}" y="${c.y+2.4}" font-size="1.4" text-anchor="middle" fill="var(--mute)" font-family="JetBrains Mono,monospace">${esc(c.t)}</text>`:''}</g>`}).join('');
+  const u1=byId('U1');
+  const cons=`<g stroke="var(--spec)" stroke-width=".15" stroke-dasharray="1 1" opacity=".55"><path d="M${u1.x} 0V64M0 ${u1.y}H100"/></g>`;
+  const body=`<defs><radialGradient id="emg"><stop offset="0" stop-color="var(--em)" stop-opacity=".22"/><stop offset="1" stop-color="var(--em)" stop-opacity="0"/></radialGradient></defs><rect x="0" y="0" width="100" height="64" rx="3" fill="var(--mask)"/><rect x=".6" y=".6" width="98.8" height="62.8" rx="2.6" fill="none" stroke="var(--mask2)" stroke-width=".6"/>
+  <g fill="var(--mask2)">${grid.join('')}</g>
+  ${[[3,3],[97,3],[3,61],[97,61]].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="1.4" fill="#030405" stroke="var(--copper)" stroke-width=".5"/>`).join('')}
+  ${o.window?`<rect x="2" y="2" width="96" height="60" rx="2" fill="none" stroke="var(--pulse)" stroke-opacity=".35" stroke-width=".3" stroke-dasharray="1 1"/>`:''}
+  ${o.spec===false?'':cons}${traces}${vias}${pulses}${o.rat===false?'':rat}${em}${front?parts:`<g opacity=".25">${parts}</g>`}`;
+  const flip=front?'':' transform="translate(100 0) scale(-1 1)"';
+  const mf='font-family="JetBrains Mono,monospace" fill="var(--spec)"';
+  const spec=`<text x="6" y="4.6" font-size="1.6" ${mf}>FIG_0${front?1:2} · ${front?'F.Cu':'B.Cu'}</text><text x="94" y="4.6" font-size="1.6" text-anchor="end" ${mf}>REV A · 4:1</text>
+  <g stroke="var(--spec)" stroke-width=".2"><path d="M0 66.4H100M0 65.4V67.4M100 65.4V67.4"/></g><text x="50" y="69.2" font-size="1.7" text-anchor="middle" ${mf}>50.00 mm</text>`;
+  return `<svg viewBox="-1 -1 102 71" role="img" aria-label="${front?'Side A, top copper':'Side B, bottom copper'}"><g${flip}>${body}</g>${spec}</svg>`;
+}
+
+/* ---------- state ---------- */
+const S={user:'',file:'esp32-sensor-node.kicad_sch',src:'KiCad',layers:4,quality:'Balanced',em:true,balance:500,low:false,history:[],sel:null,genDone:false,fmt:'kicad',adjustCost:0,redo:[],dirty:new Set(),auto:true,saved:null,ver:1,unsaved:false,versions:[],moved:new Set(),vis:{F:true,B:true,rat:true,em:false,pw:true},anim:null,msg:''};
+const est=()=>{
+  const base=totalPads*0.8+NETS.length*3+comps.length*2;
+  const lm={2:1,4:1.6,6:2.2}[S.layers],qm={Fast:.8,Balanced:1,Max:1.35}[S.quality];
+  const sub=base*lm*qm,emc=S.em?sub*.4:0;
+  return {pads:totalPads*0.8,nets:NETS.length*3,parts:comps.length*2,lm,qm,sub:Math.round(sub),emc:Math.round(emc),total:Math.round(sub+emc)};
+};
+const bal=()=>S.low?120:S.balance;
+
+/* ---------- scenes ---------- */
+const SC=[
+{id:'landing',name:'Landing',url:'lumetrace.app',title:'A board that comes alive',
+as:'As a hardware engineer, I want to see what the tool actually produces before I sign up.',
+does:['Hero shows a real routed board in 3D, slowly turning','Drag it, or flip from side A (top copper) to side B (bottom copper)','Black and white board; only the powered nets (VBUS, 3V3) carry an amber highlight with a soft halo','A faint orange EM halo slowly fades in and out around the MCU, crystal and antenna'],
+tryit:'Drag the board sideways, then press Flip to side B. Toggle the power highlight and EM halo.',
+ac:['Board render loads in under 2s','Rotation works by mouse, touch and keyboard','Halo breathing stops under reduced motion']},
+{id:'signup',name:'Create account',url:'lumetrace.app/signup',title:'Sign up in one step',
+as:'As a new user, I want an account fast so I can try my own schematic.',
+does:['Email and password, or GitHub and Google sign-in','Welcome grant of 500 credits shown up front','Role question tunes defaults (layers, rules)'],
+tryit:'Enter any email and an 8+ character password, then continue.',
+ac:['Inline validation, no page reload','Credits grant visible before upload']},
+{id:'upload',name:'Upload schematic',url:'lumetrace.app/projects/new',title:'Bring the schematic in',
+as:'As an engineer, I want to drop my schematic from whatever tool I use.',
+does:['Drop a file or pick one; source tool is detected','Parser lists every part, pad and net it found','Missing footprints are flagged before any credits are spent'],
+tryit:'Drop or choose any file, or keep the sample ESP32 sensor node.',
+ac:['Accepts .kicad_sch, .kicad_pcb, .SchDoc, .json (EasyEDA), .sch (Eagle), IPC-2581','Parse summary shows parts, pads and nets']},
+{id:'estimate',name:'Credit estimate',url:'lumetrace.app/projects/esp32-sensor-node/estimate',title:'Know the cost first',
+as:'As a paying user, I want to know what a route will cost and whether I can afford it before I start.',
+does:['Cost is built from pads, nets and parts, scaled by layer count and quality','EM simulation is an optional add-on','Balance check: go ahead, or top up in place'],
+tryit:'Change layers and quality. Tick "Simulate low balance" to see the top-up path.',
+ac:['Every line of the estimate is shown','Generate is disabled when the balance is short','Credits are held, not charged, until the route succeeds']},
+{id:'generate',name:'Generate',url:'lumetrace.app/projects/esp32-sensor-node/route',title:'Watch it route',
+as:'As an engineer, I want to see the routing happen so I trust what it did.',
+does:['Traces draw in net by net, power first, then high speed pairs, then the rest','Live log of what the engine is deciding','Final numbers: length, vias, DRC result, EM hotspot score','Open in Studio to edit; coming back shows every saved version'],
+tryit:'Press Replay to watch the motion graphic again.',
+ac:['Progress is real, not a spinner','DRC result shown with the board']},
+{id:'adjust',name:'Studio edit',url:'lumetrace.app/studio/esp32-sensor-node',title:'Edit in the studio',
+as:'As an engineer, I want a focused editing space where I can move parts, see what changes, re-route, save and go back.',
+does:['Opening the studio takes over the whole window: parts and layers on the left, board in the centre, inspector on the right, status bar below','Drag a part, nudge it with the arrow keys, rotate it, or type its X and Y in mm','Moved nets become dashed ratsnest lines until re-routed. With Auto re-route on, that happens on release','The inspector lists the part\'s nets with length, layer and status. Metrics compare with the last saved version, and overlapping parts show as DRC errors','Save makes a new version. Back to project returns to the routed result and its version list'],
+tryit:'Select Y1 and drag it away from U1 to watch the EM hotspot climb. Turn Auto re-route off, move two parts, press Re-route, then Save and go back to the project.',
+ac:['Only affected nets re-route, in under 3 s','Undo and redo for every move','Leaving with unsaved changes asks first','Each re-route shows its credit cost before it runs']},
+{id:'export',name:'Export',url:'lumetrace.app/projects/esp32-sensor-node/export',title:'Take it home',
+as:'As an engineer, I want the routed board back in my own tool, or ready for the fab.',
+does:['Pick a format: KiCad, Altium, EasyEDA, Gerber + drill, ODB++, IPC-2581','Download the file, or open it straight in the desktop app','Preview of the exact file contents'],
+tryit:'Pick a format, then press Open in KiCad or Download.',
+ac:['Round-trip keeps footprints, nets and rules','Open-in-app uses a local deep link with a download fallback']}];
+let cur=0;
+
+const logo=`<svg viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"><path d="M3 18h6l4-6h8"/><circle cx="3" cy="18" r="1.6" fill="var(--accent)"/><circle cx="21" cy="12" r="1.6" fill="var(--accent)"/><path d="M13 12V5h4" opacity=".55"/></svg>`;
+const top=(right)=>`<div class="topbar"><div class="brand">${logo}Lumetrace</div><div class="links">${right}</div></div>`;
+const signed=()=>top(`<a>Projects</a><a>Docs</a><span class="credits" id="bal">${bal().toLocaleString()} cr</span>`);
+
+const view={
+landing(){return top(`<a>Product</a><a>Pricing</a><a>Docs</a><button class="btn sm pri" data-go="1">Start free</button>`)+
+`<div class="hero"><div><h4>Upload a schematic. Get a routed board.</h4><p>AI autorouting for KiCad, Altium and EasyEDA. See powered nets and EM hotspots before you send it to fab.</p>
+<div class="row"><button class="btn pri" data-go="1">Create free account</button><button class="btn ghost" id="flipBtn">Flip to side B</button></div></div>
+<div><div class="scene3d" id="s3d" tabindex="0" aria-label="Rotating board, use arrow keys"><div class="card3d" id="c3d"><div class="face a">${boardSVG({side:'F',pulse:L.pulse,em:L.em})}</div><div class="face b">${boardSVG({side:'B',pulse:L.pulse,em:L.em})}</div></div></div>
+<div class="toggles"><button class="chip" aria-pressed="${L.pulse}" id="tPulse">Power highlight</button><button class="chip" aria-pressed="${L.em}" id="tEm">EM field</button></div></div></div>
+<div class="strip"><div class="tile"><b>Upload</b><span>Schematic from any major EDA tool</span></div><div class="tile"><b>Estimate</b><span>Credits priced by pads, nets and layers</span></div><div class="tile"><b>Route and tune</b><span>Drag parts, it re-routes live</span></div><div class="tile"><b>Export</b><span>Back to your tool, or Gerbers for fab</span></div></div>
+<div class="tools">Works with <span>KiCad</span><span>Altium</span><span>EasyEDA</span><span>OrCAD</span><span>Eagle</span><span>IPC-2581</span></div>`},
+signup(){return top(`<a>Already have an account? Sign in</a>`)+`<form class="form" id="fSign" novalidate><h4>Create your account</h4><p style="color:var(--mute);margin:0">Includes 500 free credits, enough for a typical 4-layer board.</p>
+<div class="oauth"><button type="button" class="btn" data-oauth="GitHub">GitHub</button><button type="button" class="btn" data-oauth="Google">Google</button></div><div class="or">or with email</div>
+<label for="em">Work email</label><input id="em" type="email" autocomplete="email" value="${esc(S.user)}" placeholder="maya@acme-robotics.com">
+<label for="pw">Password</label><input id="pw" type="password" autocomplete="new-password" placeholder="At least 8 characters">
+<label for="role">What do you design?</label><select id="role"><option>IoT and wireless boards</option><option>Power electronics</option><option>High speed digital</option><option>Student or hobby projects</option></select>
+<div class="err" id="err"></div><button class="btn pri" style="width:100%">Create account</button></form>`},
+upload(){const sum=`<div class="panel"><h5>Parsed from ${esc(S.file)}</h5><div class="row" style="gap:18px;margin-bottom:10px"><div><div class="big" style="font-size:32px">${comps.length}</div><span style="color:var(--mute);font-size:13px">parts</span></div><div><div class="big" style="font-size:32px">${totalPads}</div><span style="color:var(--mute);font-size:13px">pads</span></div><div><div class="big" style="font-size:32px">${NETS.length}</div><span style="color:var(--mute);font-size:13px">nets</span></div></div>
+<div class="scroll" style="max-height:230px;overflow-y:auto"><table><thead><tr><th>Ref</th><th>Value</th><th class="n">Pads</th></tr></thead><tbody>${comps.map(c=>`<tr><td>${c.id}</td><td>${esc(c.t)}</td><td class="n">${c.pads}</td></tr>`).join('')}</tbody></table></div>
+<p style="color:var(--ok);font-size:14px;margin:10px 0 0">All 16 footprints matched. Board outline 50 × 32 mm found.</p></div>`;
+return signed()+`<div class="pad two"><div><div class="drop" id="drop"><strong>Drop your schematic</strong><p>KiCad, Altium, EasyEDA, Eagle or IPC-2581</p><label class="btn" style="display:inline-block;color:var(--ink);margin:0" for="fi">Choose file</label><input id="fi" type="file" hidden accept=".kicad_sch,.kicad_pcb,.SchDoc,.PcbDoc,.json,.sch,.brd,.xml"></div>
+<div class="file"><span>${esc(S.file)}</span><span style="color:var(--ok)">Parsed</span></div>
+<label for="src">Source tool</label><select id="src">${['KiCad','Altium','EasyEDA','Eagle','OrCAD'].map(t=>`<option${t===S.src?' selected':''}>${t}</option>`).join('')}</select>
+<div class="nav"><button class="btn pri" data-go="3">Estimate cost</button></div></div>${sum}</div>`},
+estimate(){const e=est(),b=bal(),ok=b>=e.total;
+return signed()+`<div class="pad two"><div class="panel"><h5>Estimate for ${esc(S.file)}</h5>
+<label>Copper layers</label><div class="seg" id="segL">${[2,4,6].map(n=>`<button aria-pressed="${S.layers===n}" data-l="${n}">${n} layers</button>`).join('')}</div>
+<label>Route quality</label><div class="seg" id="segQ">${['Fast','Balanced','Max'].map(n=>`<button aria-pressed="${S.quality===n}" data-q="${n}">${n}</button>`).join('')}</div>
+<label class="check"><input type="checkbox" id="emc" ${S.em?'checked':''}> Add EM field simulation (+40%)</label>
+<div class="scroll" style="margin-top:14px"><table><tbody>
+<tr><td>${totalPads} pads × 0.8</td><td class="n">${e.pads.toFixed(1)}</td></tr><tr><td>${NETS.length} nets × 3</td><td class="n">${e.nets}</td></tr><tr><td>${comps.length} parts × 2</td><td class="n">${e.parts}</td></tr>
+<tr><td>× ${e.lm} layers, × ${e.qm} quality</td><td class="n">${e.sub} cr</td></tr><tr><td>EM simulation</td><td class="n">${S.em?e.emc+' cr':'off'}</td></tr>
+<tr><th>Total</th><th class="n">${e.total} cr</th></tr></tbody></table></div></div>
+<div class="panel"><h5>Your balance</h5><div class="big">${e.total} <span style="font-size:20px;color:var(--mute)">of ${b} cr</span></div>
+<div class="meter ${ok?'':'bad'}"><i style="width:${Math.min(100,e.total/b*100).toFixed(0)}%"></i></div>
+<p class="status ${ok?'ok':'bad'}">${ok?`You have enough credits. ${b-e.total} cr left after this route.`:`You need ${e.total-b} more credits for this route.`}</p>
+${ok?'':`<div class="packs">${[[500,'$25'],[1500,'$60'],[5000,'$180']].map(p=>`<button data-top="${p[0]}">+${p[0]} cr · ${p[1]}</button>`).join('')}</div>`}
+<p style="color:var(--mute);font-size:14px">Credits are held now and charged only if the route passes DRC. Re-routes after edits cost 8 cr each.</p>
+<button class="btn pri" style="width:100%" data-go="4" ${ok?'':'disabled'}>Generate route · ${e.total} cr</button>
+<label class="check"><input type="checkbox" id="low" ${S.low?'checked':''}> Simulate low balance</label></div></div>`},
+generate(){return signed()+`<div class="gen"><div class="boardbox draw" id="gb">${boardSVG({anim:true})}</div><div><div class="row" style="justify-content:space-between"><b id="gs">Routing…</b><button class="btn sm" id="replay">Replay</button></div><div class="bar"><i id="gp"></i></div><div class="log" id="log"></div><div class="kpis" id="gk"></div><div class="nav"><button class="btn pri" data-go="5" id="toAdj" disabled>Open in Studio</button><button class="btn" data-go="6" id="toExp" disabled>Export</button></div></div></div>`},
+adjust(){
+  if(!S.saved)S.saved=snap();
+  const sel=S.sel?byId(S.sel):null,bad=overlaps(),m=metrics(),pm=metricsFor(S.saved),dn=S.dirty.size;
+  const hide={F:!S.vis.F,B:!S.vis.B};
+  const parts=comps.map(c=>`<button data-pick="${c.id}" aria-pressed="${S.sel===c.id}" class="${bad.has(c.id)?'bad':''}">${c.id}<span>${esc(c.t)}</span></button>`).join('');
+  const lay=[['F','Top copper F.Cu'],['B','Bottom copper B.Cu'],['rat','Ratsnest'],['pw','Power highlight'],['em','EM halo']].map(l=>`<label><input type="checkbox" data-vis="${l[0]}" ${S.vis[l[0]]?'checked':''}>${l[1]}</label>`).join('');
+  let insp;
+  if(sel){const r=NETS.map(route);const rows=NETS.map((n,i)=>n[0]===sel.id||n[1]===sel.id?`<tr><td>${n[2]}</td><td>${n[0]===sel.id?n[1]:n[0]}</td><td class="n">${S.dirty.has(i)?'<span class="unr">unrouted</span>':(r[i].len*SCALE).toFixed(1)+' mm'}</td><td>${r[i].layer}.Cu</td></tr>`:'').join('');
+    insp=`<h4>${sel.id}</h4><p class="mono">${esc(sel.t)} · ${fp(sel)}</p>
+    <div class="xy"><div><label for="ix">X mm</label><input id="ix" type="number" step="0.5" value="${(sel.x*SCALE).toFixed(1)}"></div><div><label for="iy">Y mm</label><input id="iy" type="number" step="0.5" value="${(sel.y*SCALE).toFixed(1)}"></div></div>
+    <p class="mono" style="margin-top:10px">Rotation ${sel.rot||0}° · ${sel.pads} pads${bad.has(sel.id)?' · <span class="unr">overlaps a part</span>':''}</p>
+    <div class="shd">Connected nets</div><div class="scroll"><table class="nets"><thead><tr><th>Net</th><th>To</th><th class="n">Length</th><th>Layer</th></tr></thead><tbody>${rows}</tbody></table></div>`}
+  else insp=`<h4>Board</h4><p class="mono">50 × 32 mm · ${S.layers} layers · ${comps.length} parts · ${NETS.length} nets</p><p style="color:var(--mute);font-size:14px;margin-top:10px">Select a part on the board or in the list to see its nets and move it precisely.</p>`;
+  const k=(lab,v,p,u,dig)=>{const x=v-p,show=Math.abs(x)>=.05;return `<div class="kpi"><span>${lab}</span><b>${typeof v==='number'?v.toFixed(dig):v}${u}</b>${show?`<em class="${x>0?'up':'down'}">${x>0?'+':''}${x.toFixed(dig)}</em>`:''}</div>`};
+  return `<div class="studio">
+<div class="sbar"><button class="btn sm" id="back">Back to project</button>
+<div class="sname"><b>esp32-sensor-node</b><span class="mono">Studio · v${S.ver}${S.unsaved?' draft':''}</span>${S.unsaved?'<i class="udot" title="Unsaved changes"></i>':''}</div>
+<div class="stools"><button class="btn sm" id="undo" ${S.history.length?'':'disabled'}>Undo</button><button class="btn sm" id="redo" ${S.redo.length?'':'disabled'}>Redo</button><button class="btn sm" id="rot" ${sel?'':'disabled'}>Rotate 90°</button>
+<label class="check"><input type="checkbox" id="auto" ${S.auto?'checked':''}> Auto re-route</label>
+<button class="btn sm" id="rr" ${dn?'':'disabled'}>${dn?`Re-route ${dn} net${dn===1?'':'s'} · 8 cr`:'All nets routed'}</button>
+<button class="btn sm pri" id="save" ${S.unsaved&&!dn?'':'disabled'} title="${dn?'Re-route before saving':''}">Save v${S.ver+1}</button></div></div>
+<div class="sgrid"><aside class="sleft"><div class="shd">Parts</div><div class="plist" id="plist">${parts}</div><div class="shd">Layers</div><div class="lay" id="lay">${lay}</div></aside>
+<div class="scanvas draw" id="ab"><span class="fig">FIG_03 · placement window</span>${boardSVG({window:true,sel:S.sel,dirty:S.dirty,bad,hide,rat:S.vis.rat,pulse:S.vis.pw,em:S.vis.em,anim:!!S.anim,only:S.anim||undefined})}</div>
+<aside class="sright insp" id="insp">${insp}<div class="shd">Against saved v${S.ver}</div><div class="kpis" style="margin-top:0">${k('Trace length',m.len,pm.len,' mm',0)}${k('Crystal to MCU',m.xd,pm.xd,' mm',1)}${k('EM hotspot',m.em,pm.em,'',0)}${k('DRC errors',bad.size?bad.size/2|0||1:0,0,'',0)}</div>
+<p style="margin-top:12px">${dn?`<span class="chip2 bad">${dn} unrouted</span>`:'<span class="chip2 ok">All routed</span>'}${bad.size?`<span class="chip2 bad">Overlap</span>`:'<span class="chip2 ok">DRC clean</span>'}</p></aside></div>
+<div class="sstat"><span>Cursor <b id="cxy">--</b></span><span>Grid <b>0.5 mm</b></span><span>Re-routes <b>${S.adjustCost/8} · ${S.adjustCost} cr</b></span><span>Balance <b>${bal()} cr</b></span><span id="smsg">${esc(S.msg)}</span></div>
+<div class="leave" id="leave" hidden><div><h5>Unsaved changes</h5><p style="color:var(--mute);margin:0 0 16px">You moved ${[...S.moved].join(', ')||'parts'} since v${S.ver}. Save them as v${S.ver+1} before going back?</p><div class="row"><button class="btn pri" id="lsave">${dn?'Re-route, save and go back':'Save and go back'}</button><button class="btn" id="ldis">Discard</button><button class="btn ghost" id="lstay">Stay</button></div></div></div>
+<div class="toast" id="toast"></div></div>`},
+
+export(){return signed()+`<div class="pad"><div class="fmt" id="fmt">${FMT.map(f=>`<label><input type="radio" name="fmt" value="${f.k}" ${S.fmt===f.k?'checked':''}><span>${f.n}<small>${f.d}</small></span></label>`).join('')}</div>
+<div class="two" style="margin-top:18px"><div class="boardbox">${boardSVG({})}</div><div><div class="row" style="justify-content:space-between;margin-bottom:8px"><b id="fname"></b><button class="btn sm" id="copy">Copy</button></div><pre id="pre"></pre>
+<div class="row" style="margin-top:14px"><button class="btn pri" id="open"></button><button class="btn" id="dl">Download</button></div></div></div></div><div class="toast" id="toast"></div>`}};
+const L={pulse:true,em:true,rot:-18,side:0};
+const FMT=[{k:'kicad',n:'KiCad 8 board',d:'.kicad_pcb with nets and rules',app:'KiCad',ext:'kicad_pcb'},{k:'altium',n:'Altium Designer',d:'.PcbDoc via ASCII import',app:'Altium',ext:'PcbDoc'},{k:'easyeda',n:'EasyEDA Pro',d:'.json project',app:'EasyEDA',ext:'json'},{k:'gerber',n:'Gerber + drill',d:'RS-274X zip for fab',app:'',ext:'zip'},{k:'odb',n:'ODB++',d:'Single archive for fab',app:'',ext:'tgz'},{k:'ipc',n:'IPC-2581',d:'Open XML exchange',app:'',ext:'xml'}];
+
+/* ---------- scene wiring ---------- */
+let timers=[];
+const clearT=()=>{timers.forEach(clearTimeout);timers=[]};
+function kpis(el,m,prev){
+  const d=(v,p,u,dig=1,goodDown=true)=>{if(p==null)return '';const x=v-p;if(Math.abs(x)<0.05)return '';const up=x>0;return `<em class="${up===goodDown?'up':'down'}">${up?'+':''}${x.toFixed(dig)}${u}</em>`};
+  el.innerHTML=[['Total trace length',m.len.toFixed(0)+' mm',d(m.len,prev&&prev.len,'',0)],['Vias',m.vias,''],['Crystal to MCU',m.xd.toFixed(1)+' mm',d(m.xd,prev&&prev.xd,'',1)],['EM hotspot score',m.em+' / 100',d(m.em,prev&&prev.em,'',0)]].map(k=>`<div class="kpi"><span>${k[0]}</span><b>${k[1]}</b>${k[2]}</div>`).join('');
+}
+const wire={
+landing(){
+  const c=$('#c3d'),s=$('#s3d');const apply=()=>{c.style.transform=`rotateX(14deg) rotateY(${L.rot}deg)`;$('#flipBtn').textContent=(Math.cos(L.rot*Math.PI/180)<0)?'Flip to side A':'Flip to side B'};apply();
+  let sx=null,sr=0;
+  s.addEventListener('pointerdown',e=>{sx=e.clientX;sr=L.rot;c.classList.add('drag');s.setPointerCapture(e.pointerId)});
+  s.addEventListener('pointermove',e=>{if(sx==null)return;L.rot=sr+(e.clientX-sx)*.6;apply()});
+  const up=()=>{if(sx==null)return;sx=null;c.classList.remove('drag')};s.addEventListener('pointerup',up);s.addEventListener('pointercancel',up);
+  s.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();e.stopPropagation();L.rot+=e.key==='ArrowLeft'?-20:20;apply()}});
+  $('#flipBtn').onclick=()=>{L.rot+=180;apply()};
+  $('#tPulse').onclick=()=>{L.pulse=!L.pulse;render()};$('#tEm').onclick=()=>{L.em=!L.em;render()};
+},
+signup(){
+  $('#fSign').addEventListener('submit',e=>{e.preventDefault();const em=$('#em').value.trim(),pw=$('#pw').value;
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){$('#err').textContent='Enter a valid email address.';return}
+    if(pw.length<8){$('#err').textContent='Password needs at least 8 characters.';return}
+    S.user=em;go(2)});
+  document.querySelectorAll('[data-oauth]').forEach(b=>b.onclick=()=>{S.user=b.dataset.oauth+' user';go(2)});
+},
+upload(){
+  const d=$('#drop'),pick=f=>{if(!f)return;S.file=f.name;render()};
+  $('#fi').onchange=e=>pick(e.target.files[0]);
+  d.addEventListener('dragover',e=>{e.preventDefault();d.classList.add('over')});d.addEventListener('dragleave',()=>d.classList.remove('over'));
+  d.addEventListener('drop',e=>{e.preventDefault();d.classList.remove('over');pick(e.dataTransfer.files[0])});
+  $('#src').onchange=e=>{S.src=e.target.value};
+},
+estimate(){
+  $('#segL').onclick=e=>{const b=e.target.closest('[data-l]');if(b){S.layers=+b.dataset.l;render()}};
+  $('#segQ').onclick=e=>{const b=e.target.closest('[data-q]');if(b){S.quality=b.dataset.q;render()}};
+  $('#emc').onchange=e=>{S.em=e.target.checked;render()};$('#low').onchange=e=>{S.low=e.target.checked;render()};
+  document.querySelectorAll('[data-top]').forEach(b=>b.onclick=()=>{S.low=false;S.balance+=+b.dataset.top;render()});
+},
+generate(){
+  const e=est();
+  const steps=[`Loaded ${comps.length} footprints, ${NETS.length} nets, ${S.layers}-layer stackup`,'Placed keep-outs under antenna ANT','Routing power: VBUS, 3V3 at 0.5 mm','Routing USB_D+ / USB_D- as 90 Ω pair','Routing XTAL short, guarded by ground','Routing I²C, SWD, GPIO','Stitching vias to ground pour','Running DRC: 0 errors, 0 warnings',S.em?'EM simulation: field map ready':'EM simulation skipped','Done. '+e.total+' cr charged'];
+  const run=()=>{clearT();S.genDone=false;const gb=$('#gb');gb.innerHTML=boardSVG({anim:true});$('#log').innerHTML='';$('#gk').innerHTML='';$('#toAdj').disabled=true;$('#toExp').disabled=true;$('#gs').textContent='Routing…';
+    steps.forEach((t,i)=>timers.push(setTimeout(()=>{const l=$('#log');if(!l)return;l.insertAdjacentHTML('beforeend',`<div>${i===steps.length-1?'<b>✓</b> ':'› '}${esc(t)}</div>`);l.scrollTop=l.scrollHeight;$('#gp').style.width=((i+1)/steps.length*100)+'%';
+      if(i===steps.length-1){S.genDone=true;if(!S.charged){S.charged=true;S.balance=Math.max(0,S.balance-e.total);const bb=$('#bal');if(bb)bb.textContent=bal().toLocaleString()+' cr'}if(!S.versions.length)S.versions.push({v:1,t:'Auto-route',len:metrics().len});$('#gs').textContent='Routed';$('#toAdj').disabled=false;$('#toExp').disabled=false;kpis($('#gk'),metrics());gb.innerHTML=boardSVG({pulse:true,em:S.em})}},350+i*330)))};
+  const still=()=>{const gb=$('#gb');gb.classList.remove('draw');gb.innerHTML=boardSVG({pulse:true,em:S.em});$('#gp').style.width='100%';$('#gs').textContent=`Routed · v${S.ver}`;
+    $('#log').innerHTML='<div style="color:var(--ink)">Versions</div>'+S.versions.map(v=>`<div><b>v${v.v}</b> ${esc(v.t)} · ${v.len.toFixed(0)} mm</div>`).join('');$('#toAdj').disabled=false;$('#toExp').disabled=false;kpis($('#gk'),metrics())};
+  $('#replay').onclick=()=>{$('#gb').classList.add('draw');run()};if(S.genDone&&S.versions.length)still();else run();
+},
+adjust(){
+  const box=$('#ab');let drag=null,nt=null;S.anim=null;
+  const svgEl=()=>box.querySelector('svg');
+  const pt=e=>{const sv=svgEl(),p=sv.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(sv.getScreenCTM().inverse())};
+  const clamp=c=>{c.x=Math.max(2+c.w/2,Math.min(98-c.w/2,c.x));c.y=Math.max(2+c.h/2,Math.min(62-c.h/2,c.y))};
+  box.addEventListener('pointerdown',e=>{const g=e.target.closest('.comp');if(!g){if(S.sel){S.sel=null;render()}return}
+    const c=byId(g.dataset.id),p=pt(e);drag={c,g,dx:c.x-p.x,dy:c.y-p.y,x0:c.x,y0:c.y,before:snap()};S.sel=c.id;g.classList.add('sel');box.setPointerCapture(e.pointerId);e.preventDefault()});
+  box.addEventListener('pointermove',e=>{const p=pt(e);const cx=$('#cxy');if(cx)cx.textContent=`X ${(p.x*SCALE).toFixed(1)}  Y ${(p.y*SCALE).toFixed(1)} mm`;
+    if(!drag)return;const c=drag.c;c.x=Math.round((p.x+drag.dx)*2)/2;c.y=Math.round((p.y+drag.dy)*2)/2;clamp(c);
+    drag.g.setAttribute('transform',`translate(${(c.x-drag.x0).toFixed(2)} ${(c.y-drag.y0).toFixed(2)})`);$('#smsg').textContent=`${c.id} → ${(c.x*SCALE).toFixed(1)}, ${(c.y*SCALE).toFixed(1)} mm · ${S.auto?'re-routes on release · 8 cr':'marks nets unrouted'}`});
+  const end=()=>{if(!drag)return;const d=drag;drag=null;if(Math.hypot(d.c.x-d.x0,d.c.y-d.y0)<.25){d.c.x=d.x0;d.c.y=d.y0;render();return}commit(d.c.id,d.before,0)};
+  box.addEventListener('pointerup',end);box.addEventListener('pointercancel',end);
+  $('#plist').onclick=e=>{const b=e.target.closest('[data-pick]');if(b){S.sel=S.sel===b.dataset.pick?null:b.dataset.pick;render()}};
+  $('#lay').onchange=e=>{const k=e.target.dataset.vis;if(k){S.vis[k]=e.target.checked;render()}};
+  $('#auto').onchange=e=>{S.auto=e.target.checked;S.msg=S.auto?'Auto re-route on':'Auto re-route off: moved nets wait for Re-route';if(S.auto&&S.dirty.size)reroute();else render()};
+  $('#rr').onclick=()=>reroute();
+  $('#undo').onclick=()=>{if(!S.history.length)return;S.redo.push(snap());restore(S.history.pop());S.dirty=new Set();S.unsaved=S.history.length>0;S.msg='Undone';render()};
+  $('#redo').onclick=()=>{if(!S.redo.length)return;S.history.push(snap());restore(S.redo.pop());S.dirty=new Set();S.unsaved=true;S.msg='Redone';render()};
+  $('#rot').onclick=()=>{const c=byId(S.sel);if(!c)return;const b=snap();[c.w,c.h]=[c.h,c.w];c.rot=((c.rot||0)+90)%360;clamp(c);commit(c.id,b,0)};
+  const xy=(id,key)=>{const el=$(id);if(el)el.onchange=()=>{const c=byId(S.sel),v=parseFloat(el.value);if(!c||isNaN(v))return;const b=snap();c[key]=Math.round(v/SCALE*2)/2;clamp(c);commit(c.id,b,0)}};
+  xy('#ix','x');xy('#iy','y');
+  $('#save').onclick=save;
+  const leave=$('#leave');
+  $('#back').onclick=()=>{if(S.unsaved){leave.hidden=false;$('#lsave').focus()}else go(4)};
+  $('#lstay').onclick=()=>{leave.hidden=true};
+  $('#ldis').onclick=()=>{restore(S.saved);S.dirty=new Set();S.unsaved=false;S.moved=new Set();S.history=[];S.redo=[];S.msg='';go(4)};
+  $('#lsave').onclick=()=>{if(S.dirty.size)reroute(true);save(true);go(4)};
+  studioKey=e=>{if(e.target.closest('input,select,textarea'))return false;
+    if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'){e.preventDefault();(e.shiftKey?$('#redo'):$('#undo')).click();return true}
+    if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='s'){e.preventDefault();if(!$('#save').disabled)save();return true}
+    if(e.key==='Escape'){if(!leave.hidden)leave.hidden=true;else if(S.sel){S.sel=null;render()}return true}
+    if(e.key.toLowerCase()==='r'&&S.sel){$('#rot').click();return true}
+    const dir={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+    if(dir&&S.sel){e.preventDefault();const c=byId(S.sel),b=snap();c.x+=dir[0]*(e.shiftKey?4:1);c.y+=dir[1]*(e.shiftKey?4:1);clamp(c);commit(c.id,b,700);return true}
+    return false};
+},
+
+export(){
+  const upd=()=>{const f=FMT.find(x=>x.k===S.fmt);const name=S.file.replace(/\.[^.]+$/,'')+'-routed.'+f.ext;$('#fname').textContent=name;
+    $('#open').textContent=f.app?`Open in ${f.app}`:'Send to fab partner';$('#pre').textContent=preview(f);
+    $('#dl').onclick=()=>toast(`Downloading ${name}. In the real app this saves the file; this storyboard preview can't start downloads.`);
+    $('#open').onclick=()=>toast(f.app?`Opening ${name} in ${f.app} on your computer. If it isn't installed, the file downloads instead.`:`Gerbers sent to your saved fab partner for a quote.`)};
+  $('#fmt').onchange=e=>{S.fmt=e.target.value;upd()};upd();
+  $('#copy').onclick=async()=>{try{await navigator.clipboard.writeText($('#pre').textContent);toast('Copied to clipboard')}catch(_){toast('Copy was blocked here; select the text instead')}};
+}};
+function preview(f){
+  const r=NETS.map(route);
+  if(f.k==='gerber')return `%FSLAX46Y46*%\n%MOMM*%\nG04 Lumetrace F.Cu*\n%ADD10C,0.250*%\nD10*\n`+r.filter(x=>x.layer==='F').slice(0,6).map(x=>{const n=x.d.match(/[\d.]+/g).map(v=>Math.round(+v*SCALE*1e6));return `X${n[0]}Y${n[1]}D02*\nX${n[2]}Y${n[3]}D01*\nX${n[4]}Y${n[5]}D01*`}).join('\n')+'\nM02*';
+  if(f.k==='ipc')return `<?xml version="1.0"?>\n<IPC-2581 revision="C">\n  <Content><FunctionMode mode="FABRICATION"/></Content>\n  <Ecad name="esp32-sensor-node">\n`+NETS.slice(0,6).map(n=>`    <LogicalNet name="${n[2]}"/>`).join('\n')+`\n  </Ecad>\n</IPC-2581>`;
+  if(f.k==='odb')return `# ODB++ matrix/matrix\nSTEP {\n  COL=1\n  NAME=PCB\n}\n`+['top_copper','bottom_copper','drill','top_silk'].map((l,i)=>`LAYER {\n  ROW=${i+1}\n  CONTEXT=BOARD\n  NAME=${l}\n}`).join('\n');
+  if(f.k==='easyeda'||f.k==='altium')return `{\n  "format": "${f.n}",\n  "board": {"w_mm": 50, "h_mm": 32, "layers": ${S.layers}},\n  "nets": [\n`+NETS.slice(0,6).map(n=>`    {"name": "${n[2]}", "from": "${n[0]}", "to": "${n[1]}"}`).join(',\n')+`\n  ]\n}`;
+  return `(kicad_pcb (version 20240108) (generator "lumetrace")\n  (general (thickness 1.6))\n  (layers (0 "F.Cu" signal) (31 "B.Cu" signal))\n`+NETS.slice(0,4).map((n,i)=>`  (net ${i+1} "${n[2]}")`).join('\n')+'\n'+r.slice(0,6).map((x,i)=>{const n=x.d.match(/[\d.]+/g).map(v=>(+v*SCALE).toFixed(2));return `  (segment (start ${n[0]} ${n[1]}) (end ${n[2]} ${n[3]}) (width 0.25) (layer "${x.layer}.Cu") (net ${i%4+1}))`}).join('\n')+'\n)';
+}
+let tt;function toast(m){const t=$('#toast');if(!t)return;t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),3800)}
+
+/* ---------- studio helpers ---------- */
+let studioKey=null,rrTimer=null;
+const snap=()=>comps.map(c=>({id:c.id,x:c.x,y:c.y,w:c.w,h:c.h,rot:c.rot||0}));
+const restore=sn=>sn.forEach(q=>{const c=byId(q.id);Object.assign(c,q)});
+function metricsFor(sn){const keep=comps;comps=keep.map(c=>({...c,...(sn.find(q=>q.id===c.id)||{})}));const m=metrics();comps=keep;return m}
+const netsOf=id=>NETS.map((n,i)=>n[0]===id||n[1]===id?i:-1).filter(i=>i>=0);
+function overlaps(){const b=new Set();for(let i=0;i<comps.length;i++)for(let j=i+1;j<comps.length;j++){const a=comps[i],c=comps[j];
+  if(Math.abs(a.x-c.x)<(a.w+c.w)/2+.6&&Math.abs(a.y-c.y)<(a.h+c.h)/2+.6){b.add(a.id);b.add(c.id)}}return b}
+const FP={U1:'QFN-56 7×7',U2:'SOT-23-5',J1:'USB-C 16P',Y1:'3225 crystal',U3:'LGA-8 2.5×2.5',J2:'2×3 1.27 mm',D1:'0603 LED',ANT:'PCB antenna'};
+const fp=c=>FP[c.id]||(c.id[0]==='C'?(c.t.includes('µ')?'0805':'0402'):'0402');
+function reroute(silent){clearTimeout(rrTimer);if(!S.dirty.size){if(!silent)render();return}const n=S.dirty.size;
+  S.anim=new Set(S.dirty);S.dirty=new Set();S.adjustCost+=8;S.balance=Math.max(0,S.balance-8);S.msg=`Re-routed ${n} net${n===1?'':'s'} · 8 cr`;if(!silent)render()}
+function commit(id,before,delay){S.history.push(before);S.redo=[];S.unsaved=true;S.moved.add(id);netsOf(id).forEach(i=>S.dirty.add(i));
+  clearTimeout(rrTimer);if(S.auto){if(delay){render();rrTimer=setTimeout(()=>{if(SC[cur].id==='adjust')reroute()},delay)}else reroute()}else{S.msg=`${id} moved · ${S.dirty.size} nets waiting`;render()}}
+function save(silent){if(S.dirty.size)return;S.saved=snap();S.ver++;S.versions.unshift({v:S.ver,t:'Studio edit: moved '+([...S.moved].join(', ')||'parts'),len:metrics().len});
+  S.moved=new Set();S.unsaved=false;S.history=[];S.redo=[];S.msg=`Saved as v${S.ver}`;if(silent!==true){render();toast(`Saved as v${S.ver}. Back to project shows it in the version list.`)}}
+
+function render(){
+  const s=SC[cur];
+  $('#steps').innerHTML=SC.map((x,i)=>`<button data-i="${i}" ${i===cur?'aria-current="step"':''} class="${i<cur?'done':''}"><b>${i<cur?'✓':i+1}</b>${x.name}</button>`).join('');
+  $('#story').innerHTML=`<h2>${s.title}</h2><p class="as">${s.as}</p><h3>On screen</h3><ul>${s.does.map(d=>`<li>${d}</li>`).join('')}</ul><h3>Done when</h3><ul>${s.ac.map(d=>`<li>${d}</li>`).join('')}</ul><div class="try">Try it: ${s.tryit}</div>
+  <div class="nav"><button class="btn" id="prev" ${cur?'':'disabled'}>Previous</button><button class="btn pri" id="next" ${cur===SC.length-1?'disabled':''}>Next scene</button></div>`;
+  $('#url').textContent=s.url;
+  document.querySelector('.stage').classList.toggle('wide',s.id==='adjust');
+  $('#app').innerHTML=view[s.id]();
+  wire[s.id]();
+  $('#prev').onclick=()=>go(cur-1);$('#next').onclick=()=>go(cur+1);
+}
+function go(i,fromHash){clearT();cur=Math.max(0,Math.min(SC.length-1,i));if(!fromHash&&location.hash!=='#'+SC[cur].id){try{history.replaceState(null,'','#'+SC[cur].id)}catch(_){}}render();
+  const st=$('#steps').children[cur];if(st)st.scrollIntoView({block:'nearest',inline:'nearest'})}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b&&!b.disabled){go(+b.dataset.go)}const st=e.target.closest('#steps [data-i]');if(st)go(+st.dataset.i)});
+document.addEventListener('keydown',e=>{if(SC[cur].id==='adjust'&&studioKey&&studioKey(e))return;if(e.target.closest('input,select,textarea,#s3d'))return;if(e.key==='ArrowRight')go(cur+1);if(e.key==='ArrowLeft')go(cur-1)});
+const fromHash=()=>{const i=SC.findIndex(x=>'#'+x.id===location.hash);go(i<0?0:i,true)};
+addEventListener('hashchange',fromHash);fromHash();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Autorouting UI Kit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../assets/fonts/fonts.css"><!-- local fonts: works offline -->
+<style>
+/* VOICE: a calm instrument in a dark room; warm, grainy, exact.
+   IDEA: the kit is the tool itself: a working workspace first, then every part laid out like a spec sheet.
+   PICTURE: a live routing workspace: dotted canvas, board, layers, properties, status card and toolbar that all work.
+   COLOUR and TYPE: near black with film grain, graphite panels, one peach copper (#dda488) with a soft glow. Geist + Geist Mono.
+   LAYOUT: workspace mock full width, then tokens, inputs, buttons, dashboard cards, plugins, overlays. */
+:root{color-scheme:dark;
+ --bg:#0d0d0e;--panel:#171717;--panel2:#1a1a1a;--field:#111111;--line:#2e2e2f;--line2:#242425;--board:#161616;--part:#1c1c1c;
+ --ink:#f2f1ef;--mid:#a3a2a0;--dim:#5d5e5e;--cu:#dda488;--cu-fill:#322c27;--cu-glow:rgba(221,164,136,.35);--ok:#9fc7a0;--bad:#e5806b;
+ --sans:"Geist",ui-sans-serif,system-ui,sans-serif;--mono:"Geist Mono",ui-monospace,Menlo,monospace;--r:14px}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans);overflow-x:clip;
+ background-image:radial-gradient(#ffffff0d 1px,transparent 1.3px);background-size:24px 24px}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;opacity:.07;mix-blend-mode:overlay;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+a{color:var(--cu)}
+.band{padding:clamp(28px,4vw,64px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:500 clamp(34px,5vw,52px)/1.05 var(--sans);letter-spacing:-.02em;margin:0;text-wrap:balance}
+h2{font:500 clamp(26px,3vw,34px)/1.1 var(--sans);letter-spacing:-.015em;margin:0 0 6px}
+h3{font:500 17px/1.3 var(--sans);margin:0}
+p{margin:0;max-width:68ch}
+.lede{color:var(--mid);font-size:17px;margin-top:12px}
+.sub{color:var(--mid);margin-bottom:22px}
+.cap{font:500 12px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.cap.cu{color:var(--cu)}
+.mono{font-family:var(--mono)}
+section{border-top:1px solid var(--line2)}
+/* surfaces */
+.pnl{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+.warm{background:radial-gradient(120% 90% at 100% 0%,rgba(221,164,136,.10),transparent 55%),var(--panel2)}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))}
+/* fields */
+label.f{display:grid;gap:6px;font-size:14px;color:var(--mid)}
+label.f .row{display:flex;justify-content:space-between;gap:8px}
+label.f .row span:last-child:not(:first-child){font-family:var(--mono);font-size:13px;color:var(--dim)}
+.in{display:flex;align-items:center;gap:10px;background:var(--field);border:1px solid var(--line);border-radius:10px;min-height:46px;padding:0 14px;color:var(--ink)}
+.in:focus-within{border-color:#5a4c43;box-shadow:0 0 0 3px rgba(221,164,136,.12)}
+.in input,.in select,.in textarea{all:unset;flex:1;font:16px var(--sans);color:var(--ink);min-width:0}
+.in select{cursor:pointer}
+.in textarea{padding:12px 0;min-height:64px;white-space:pre-wrap}
+.in svg{flex:none;color:var(--dim)}
+.in .u{font:13px var(--mono);color:var(--dim)}
+.chk{display:flex;align-items:center;gap:10px;color:var(--mid);font-size:15px;cursor:pointer;min-height:44px}
+.chk input:not(.tg){appearance:none;width:20px;height:20px;border:1px solid var(--line);border-radius:5px;background:var(--field);display:grid;place-items:center;margin:0;cursor:pointer}
+.chk input:not(.tg):checked{background:var(--cu);border-color:var(--cu)}
+.chk input:not(.tg):checked::after{content:"";width:9px;height:5px;border:2px solid #1a120d;border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
+.tg{appearance:none;width:40px;height:24px;border-radius:12px;background:#2a2a2b;position:relative;cursor:pointer;margin:0;flex:none;transition:background .2s}
+.tg::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#8a8988;transition:transform .2s,background .2s}
+.tg:checked{background:var(--cu-fill);box-shadow:inset 0 0 0 1px var(--cu)}
+.tg:checked::after{transform:translateX(16px);background:var(--cu)}
+input[type=range]{width:100%;accent-color:var(--cu);min-height:44px}
+.segc{display:flex;background:var(--field);border:1px solid var(--line);border-radius:10px;padding:3px;gap:3px}
+.segc button{flex:1;all:unset;flex:1;text-align:center;font:500 14px var(--sans);color:var(--mid);padding:9px 10px;border-radius:7px;cursor:pointer}
+.segc button[aria-pressed=true]{background:#232323;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+/* buttons */
+.btn{font:500 15px var(--sans);border-radius:10px;min-height:46px;padding:0 18px;cursor:pointer;border:1px solid var(--line);background:#1e1e1e;color:var(--ink);display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn:hover{border-color:#444}
+.btn.pri{background:#fefefe;color:#0d0d0e;border-color:#fefefe;font-weight:600}
+.btn.pri:hover{background:#e9e8e6}
+.btn.cu{background:var(--cu-fill);color:var(--cu);border-color:var(--cu)}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--mid)}
+.btn.wide{width:100%}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.ib{width:46px;height:46px;padding:0;border-radius:10px;display:grid;place-items:center;background:transparent;border:1px solid transparent;color:var(--mid);cursor:pointer}
+.ib[aria-pressed=true]{background:var(--cu-fill);border-color:var(--cu);color:var(--cu)}
+.ib:hover{color:var(--ink)}
+:is(.btn,.ib,.segc button,.tg,.chk input,.lay button,a):focus-visible{outline:2px solid var(--cu);outline-offset:2px}
+.chip{font:500 12px var(--mono);padding:5px 10px;border-radius:999px;border:1px solid var(--line);color:var(--mid);white-space:nowrap}
+.chip.cu{color:var(--cu);border-color:#5a4c43;background:var(--cu-fill)}
+.chip.ok{color:var(--ok);border-color:#34443a}
+.chip.bad{color:var(--bad);border-color:#4f3029}
+/* workspace */
+.ws{position:relative;border:1px solid var(--line);border-radius:20px;overflow:hidden;background:var(--bg);
+ background-image:radial-gradient(#ffffff10 1px,transparent 1.3px);background-size:22px 22px;min-height:720px;display:grid;
+ grid-template-columns:220px minmax(0,1fr) 300px;grid-template-rows:auto minmax(0,1fr) auto;gap:16px;padding:16px}
+.brand{grid-column:1/3;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:999px;padding:8px 16px;background:#121212;font-weight:500}
+.pill span{color:var(--mid);font-weight:400}
+.left{grid-column:1;grid-row:2/4;display:flex;flex-direction:column;gap:12px;justify-content:flex-end}
+.lay{display:grid;gap:4px;padding:8px}
+.lay button{all:unset;display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:9px;color:var(--mid);cursor:pointer;font-size:15px;min-height:26px}
+.lay button i{width:7px;height:7px;border-radius:50%;background:#5c5b5c}
+.lay button[aria-pressed=true]{background:#212020;color:var(--ink)}
+.lay button[aria-pressed=true] i{background:var(--cu);box-shadow:0 0 8px var(--cu)}
+.stage{grid-column:2;grid-row:2;position:relative;min-height:440px}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%}
+.right{grid-column:3;grid-row:1/3;display:grid;gap:14px;align-content:start}
+.props{display:grid;gap:14px}
+.props .hd{display:flex;justify-content:space-between;align-items:center}
+.status{grid-column:3;grid-row:3}
+.bar{height:3px;background:#363333;border-radius:2px;overflow:hidden;margin:16px 0 10px}
+.bar i{display:block;height:100%;width:0;background:var(--cu);box-shadow:0 0 10px var(--cu);transition:width .3s}
+.meta{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--dim);flex-wrap:wrap}
+.tools{grid-column:2;grid-row:3;justify-self:center;display:flex;gap:6px;padding:6px;border:1px solid var(--line);border-radius:14px;background:#121212;align-self:end}
+@media(max-width:1000px){.ws{grid-template-columns:minmax(0,1fr) 280px}.brand{grid-column:1/-1}.left{grid-column:1;grid-row:3;flex-direction:row;justify-content:flex-start}.stage{grid-column:1;grid-row:2}.right{grid-column:2;grid-row:2/4}.status{grid-column:1/-1;grid-row:5}.tools{grid-column:1/-1;grid-row:4}}
+@media(max-width:700px){.ws{grid-template-columns:minmax(0,1fr);min-height:0}.stage{min-height:300px}.left,.right,.status,.tools,.stage,.brand{grid-column:1;grid-row:auto}.left{flex-direction:column}.stage{order:1}.tools{order:2;justify-self:center}.status{order:3}.right{order:4}.left{order:5}}
+/* tokens */
+.sw{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel)}
+.sw div{height:76px;border-bottom:1px solid var(--line)}
+.sw p{padding:10px 12px;font-size:14px;display:grid}
+.sw p span{font:12px var(--mono);color:var(--dim)}
+.tscale{display:grid;gap:14px}
+.tscale div{display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px;align-items:baseline;border-bottom:1px solid var(--line2);padding-bottom:12px}
+/* dashboard */
+.stat .v{font:500 34px/1.1 var(--sans);letter-spacing:-.02em;margin-top:10px;font-variant-numeric:tabular-nums}
+.stat .d{font:13px var(--mono);color:var(--dim);margin-top:6px}
+.stat .d b{color:var(--cu);font-weight:500}
+.spark{height:36px;margin-top:12px;width:100%}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:12px 8px;border-bottom:1px solid var(--line2)}
+th{font:500 12px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+td.n{text-align:right;font-family:var(--mono);font-size:14px;white-space:nowrap}
+.log{font:13px/1.9 var(--mono);color:var(--mid);max-height:200px;overflow:auto}
+.log b{color:var(--cu);font-weight:400}
+.drop{border:1px dashed #3d3a38;border-radius:var(--r);padding:28px;text-align:center;display:grid;gap:8px;place-items:center;cursor:pointer;background:var(--field)}
+.drop.on{border-color:var(--cu);background:var(--cu-fill)}
+.meter{height:6px;background:#262525;border-radius:3px;position:relative;overflow:hidden;margin:14px 0 8px}
+.meter i{position:absolute;inset:0 auto 0 0;background:#4a4442}
+.meter u{position:absolute;inset:0 auto 0 0;background:var(--cu)}
+/* plugins */
+.plug{display:grid;gap:14px}
+.plug .top{display:flex;gap:12px;align-items:center}
+.mk{width:42px;height:42px;border-radius:10px;display:grid;place-items:center;font:600 14px var(--mono);background:#222;border:1px solid var(--line);color:var(--mid);flex:none}
+.plug.on .mk{color:var(--cu);border-color:#5a4c43;background:var(--cu-fill)}
+.plug .top div{flex:1}
+.plug .top small{display:block;color:var(--dim);font:13px var(--mono)}
+.plug footer{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+/* overlays */
+.toast{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:12px;border:1px solid var(--line);background:#141414;box-shadow:0 20px 40px -20px #000}
+.toast i{width:8px;height:8px;border-radius:50%;background:var(--cu);box-shadow:0 0 8px var(--cu);margin-top:8px;flex:none}
+.modal{max-width:440px;display:grid;gap:16px;box-shadow:0 30px 60px -30px #000}
+.kv{display:grid;gap:8px;font-size:15px}
+.kv div{display:flex;justify-content:space-between;gap:10px;color:var(--mid)}
+.kv div span:last-child{color:var(--ink);font-family:var(--mono);font-size:14px}
+.note{color:var(--dim);font-size:14px;margin-top:14px}
+#toasts{position:fixed;right:16px;bottom:16px;display:grid;gap:8px;z-index:60;max-width:min(360px,calc(100vw - 32px))}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+
+<header class="band" style="padding-bottom:20px"><div class="wrap">
+  <p class="cap cu">Design kit / theme 01 / graphite and copper</p>
+  <h1>Autorouting UI kit</h1>
+  <p class="lede">Built from your reference: near black with fine grain, graphite panels, a faint dot grid and one peach copper colour that glows a little where the router is working. The workspace below is live. Run the autorouter, toggle layers, change properties and switch tools.</p>
+</div></header>
+
+<div class="band" style="padding-top:0"><div class="wrap">
+ <div class="ws" id="ws">
+  <div class="brand"><span class="pill"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--cu)" stroke-width="1.6"><path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="m3 13 9 5 9-5"/></svg>Autoroute <span>/ v0.1</span></span><span class="chip" id="bname">esp32-sensor.kicad_pcb · 4 layers</span></div>
+  <div class="left">
+   <div class="pnl lay" role="group" aria-label="Layers">
+    <button aria-pressed="true" data-l="top"><i></i>Top copper</button>
+    <button aria-pressed="false" data-l="bot"><i></i>Bottom copper</button>
+    <button aria-pressed="true" data-l="dim"><i></i>Dimensions</button>
+    <button aria-pressed="false" data-l="em"><i></i>EM field</button>
+   </div>
+  </div>
+  <div class="stage"><canvas id="cv" aria-label="Board canvas"></canvas></div>
+  <div class="right">
+   <div class="pnl props">
+    <div class="hd"><span class="cap">Properties</span><button class="ib" style="width:32px;height:32px" aria-label="Collapse properties"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <label class="f"><span class="row"><span>Trace width</span><span id="twv">0.15 mm</span></span>
+     <span class="in"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h16M4 17h16"/></svg><select id="tw"><option value="adaptive">Adaptive</option><option value="0.15">0.15 mm</option><option value="0.20">0.20 mm</option><option value="0.25">0.25 mm</option></select></span></label>
+    <label class="f"><span class="row"><span>Via radius</span><span>mm</span></span>
+     <span class="in"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="7"/></svg><input id="via" type="number" step="0.05" min="0.1" max="1" value="0.3" inputmode="decimal"><span class="u">mm</span></span></label>
+    <label class="f"><span class="row"><span>Optimisation</span></span>
+     <span class="in"><select id="opt"><option>Shortest path</option><option>Fewest vias</option><option>Signal integrity first</option><option>Manufacturing cost</option></select><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></span></label>
+    <label class="chk"><input type="checkbox" id="snap">Snap to grid</label>
+    <button class="btn pri wide" id="run">Run autorouter</button>
+   </div>
+  </div>
+  <div class="pnl warm status" aria-live="polite">
+   <p class="cap cu" id="stCap">Net processing / 00</p>
+   <h3 style="font-size:24px;margin-top:8px;letter-spacing:-.01em" id="stTitle">Ready to route</h3>
+   <p style="color:var(--mid);margin-top:8px;font-size:15px" id="stBody">48 nets, 312 parts. Estimate 460 credits of your 780.</p>
+   <div class="bar"><i id="stBar"></i></div>
+   <div class="meta"><span id="stStep">Idle</span><span id="stPct">0% complete</span></div>
+  </div>
+  <div class="tools" role="toolbar" aria-label="Canvas tools">
+   <button class="ib" aria-pressed="true" aria-label="Select and move" data-t><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 3l14 8-6 2-2 6L5 3Z"/></svg></button>
+   <button class="ib" aria-pressed="false" aria-label="Fit to screen" data-t><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg></button>
+   <button class="ib" aria-pressed="false" aria-label="Split view" data-t><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M10 10v10"/></svg></button>
+   <button class="ib" aria-pressed="false" aria-label="Add part" data-t><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8"/><path d="M12 8v8M8 12h8"/></svg></button>
+   <button class="ib" aria-pressed="false" aria-label="Measure" data-t><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 17 17 3l4 4L7 21l-4-4ZM7 13l2 2M10 10l2 2M13 7l2 2"/></svg></button>
+  </div>
+ </div>
+ <p class="note">Sample board and figures, for the look only.</p>
+</div></div>
+
+<section class="band"><div class="wrap">
+ <h2>Tokens</h2><p class="sub">Sampled from your screenshot, then tuned for contrast.</p>
+ <div class="grid g4" id="sw"></div>
+ <div class="grid g2" style="margin-top:22px">
+  <div class="pnl tscale">
+   <div><span class="cap">Display</span><span style="font:500 40px/1.05 var(--sans);letter-spacing:-.02em">Optimising traces</span></div>
+   <div><span class="cap">Title</span><span style="font:500 24px/1.2 var(--sans)">Net processing</span></div>
+   <div><span class="cap">Body</span><span style="color:var(--mid)">AI routing is cutting trace length and crosstalk on the high-speed pairs.</span></div>
+   <div><span class="cap">Label</span><span class="cap cu">Net processing / 04</span></div>
+   <div><span class="cap">Data</span><span class="mono" style="font-size:14px">USB_D+ · 18.42 mm · skew 0.03 mm</span></div>
+  </div>
+  <div class="pnl" style="display:grid;gap:12px">
+   <div class="kv">
+    <div><span>Type</span><span>Geist 400/500/600 + Geist Mono</span></div>
+    <div><span>Radius</span><span>10 field · 14 panel · 20 shell</span></div>
+    <div><span>Border</span><span>1px #2E2E2F</span></div>
+    <div><span>Grain</span><span>fractal noise 7% overlay</span></div>
+    <div><span>Grid</span><span>1px dots every 22 to 24px</span></div>
+    <div><span>Glow</span><span>copper, 8 to 10px blur, active only</span></div>
+    <div><span>Warm wash</span><span>copper 10% radial, top right</span></div>
+   </div>
+  </div>
+ </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+ <h2>Inputs and controls</h2><p class="sub">Every field is the same dark well with a 1px border; focus warms it with copper.</p>
+ <div class="grid g3">
+  <div class="pnl grid">
+   <label class="f"><span class="row"><span>Project name</span></span><span class="in"><input value="esp32-sensor" aria-label="Project name"></span></label>
+   <label class="f"><span class="row"><span>Search parts</span><span>⌘K</span></span><span class="in"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="6"/><path d="m20 20-4-4"/></svg><input placeholder="U1, LM1117, 0402 cap"></span></label>
+   <label class="f"><span class="row"><span>Clearance</span><span>min 0.10</span></span><span class="in"><input type="number" value="0.15" step="0.01" inputmode="decimal"><span class="u">mm</span></span></label>
+  </div>
+  <div class="pnl grid">
+   <label class="f"><span class="row"><span>Board notes</span></span><span class="in"><textarea>Keep the antenna keep-out clear. Route USB as a 90 Ω pair.</textarea></span></label>
+   <div class="f" style="display:grid;gap:6px;color:var(--mid);font-size:14px"><span>Layer count</span><div class="segc" role="group" aria-label="Layer count"><button aria-pressed="false">2</button><button aria-pressed="true">4</button><button aria-pressed="false">6</button><button aria-pressed="false">8</button></div></div>
+  </div>
+  <div class="pnl grid">
+   <label class="f"><span class="row"><span>Router effort</span><span id="effv">70%</span></span><input type="range" id="eff" value="70" min="10" max="100"></label>
+   <label class="chk" style="justify-content:space-between">Length matching<input class="tg" type="checkbox" checked></label>
+   <label class="chk" style="justify-content:space-between">Allow blind vias<input class="tg" type="checkbox"></label>
+   <label class="chk"><input type="checkbox" checked>Run DRC after routing</label>
+  </div>
+ </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+ <h2>Buttons and tags</h2><p class="sub">White is the one primary action per screen. Copper outlines mean active, never decoration.</p>
+ <div class="pnl" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+  <button class="btn pri">Run autorouter</button><button class="btn">Upload schematic</button><button class="btn cu">Rerouting 3 nets</button><button class="btn ghost">Cancel</button><button class="btn" disabled>Export</button>
+  <span style="flex-basis:100%;height:0"></span>
+  <span class="chip cu">Top copper</span><span class="chip">Bottom copper</span><span class="chip ok">DRC 0 errors</span><span class="chip bad">2 unrouted</span><span class="chip">460 credits</span><span class="chip">90 Ω diff pair</span>
+ </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+ <h2>Dashboard components</h2><p class="sub">For the project overview, the result screen and the account page.</p>
+ <div class="grid g4" id="stats"></div>
+ <div class="grid g2" style="margin-top:14px">
+  <div class="pnl warm">
+   <p class="cap cu">Credits</p>
+   <h3 style="font-size:24px;margin-top:8px">780 credits available</h3>
+   <div class="meter"><i style="width:78%"></i><u style="width:46%"></u></div>
+   <div class="meta"><span>This board needs about 460</span><span>320 left after</span></div>
+   <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap"><button class="btn pri" data-modal>Route this board</button><button class="btn">Buy credits</button></div>
+  </div>
+  <div class="pnl"><div class="drop" id="drop" tabindex="0" role="button" aria-label="Upload schematic">
+   <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--cu)" stroke-width="1.6"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>
+   <h3>Drop a schematic or board</h3><p style="color:var(--dim);font-size:14px">.kicad_sch, .kicad_pcb, .SchDoc, .PcbDoc, EDIF, netlist</p>
+   <input type="file" id="file" hidden><span class="chip" id="fname">Nothing uploaded yet</span></div></div>
+ </div>
+ <div class="grid g2" style="margin-top:14px">
+  <div class="pnl"><p class="cap" style="margin-bottom:6px">Recent runs</p>
+   <table><thead><tr><th>Board</th><th>Status</th><th style="text-align:right">Nets</th><th style="text-align:right">Credits</th></tr></thead><tbody id="runs"></tbody></table></div>
+  <div class="pnl"><p class="cap" style="margin-bottom:10px">Router log</p><div class="log" id="log"></div></div>
+ </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+ <h2>Plugins and connectors</h2><p class="sub">Open the routed board straight in the tool your team uses, or sync both ways. Monograms stand in for each tool until we have permission to use their marks.</p>
+ <div class="grid g3" id="plugs"></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+ <h2>Overlays</h2><p class="sub">Confirm before credits are spent; tell the user when work lands.</p>
+ <div class="grid g2" style="align-items:start">
+  <div class="pnl warm modal" role="dialog" aria-labelledby="mt">
+   <p class="cap cu">Confirm run</p><h3 id="mt" style="font-size:24px">Route esp32-sensor?</h3>
+   <div class="kv"><div><span>Parts</span><span>312</span></div><div><span>Nets</span><span>48</span></div><div><span>Layers</span><span>4</span></div><div><span>Estimate</span><span>460 cr</span></div><div><span>Balance after</span><span>320 cr</span></div></div>
+   <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap"><button class="btn ghost">Cancel</button><button class="btn pri" data-modal>Spend 460 credits</button></div>
+  </div>
+  <div class="grid">
+   <div class="toast"><i></i><div><h3>Routing finished</h3><p style="color:var(--mid);font-size:14px">48 of 48 nets, 0 DRC errors. Trace length down 12%.</p></div></div>
+   <div class="toast"><i style="background:var(--bad);box-shadow:none"></i><div><h3>2 nets need a look</h3><p style="color:var(--mid);font-size:14px">VBUS and EN couldn't clear the antenna keep-out.</p></div></div>
+   <button class="btn" id="tbtn" style="justify-self:start">Show a toast</button>
+  </div>
+ </div>
+</div></section>
+<div id="toasts" aria-live="polite"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+/* tokens */
+$("#sw").innerHTML=[["#0D0D0E","Canvas","Page and workspace ground"],["#171717","Panel","Cards, inspector, menus"],["#111111","Field","Inputs and wells"],["#2E2E2F","Line","1px borders, dividers"],["#DDA488","Copper","Active route, labels, focus"],["#322C27","Copper fill","Active tool, selected chip"],["#F2F1EF","Ink","Primary text, primary button"],["#5D5E5E","Dim","Secondary text, idle layers"]]
+ .map(([h,n,r])=>`<div class="sw"><div style="background:${h}"></div><p>${n}<span>${h}</span><span>${r}</span></p></div>`).join("");
+/* stats */
+const S=[["Nets routed","48 / 48","+6 since last run",[3,5,8,12,20,28,36,44,48]],["Vias","62","−14 vs manual",[80,78,74,70,69,66,64,63,62]],["Trace length","1.84 m","−12% total",[2.1,2.05,2,1.98,1.95,1.9,1.88,1.85,1.84]],["Worst skew","0.03 mm","USB pair, in spec",[.2,.15,.12,.09,.07,.05,.04,.03,.03]]];
+$("#stats").innerHTML=S.map(([k,v,d,a])=>{const mx=Math.max(...a),mn=Math.min(...a),pts=a.map((y,i)=>`${(i/(a.length-1)*100).toFixed(1)},${(32-(y-mn)/(mx-mn||1)*28).toFixed(1)}`).join(" ");
+ return `<div class="pnl stat"><p class="cap">${k}</p><div class="v">${v}</div><div class="d"><b>${d}</b></div><svg class="spark" viewBox="0 0 100 36" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="#dda488" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg></div>`}).join("");
+$("#runs").innerHTML=[["esp32-sensor","Routed","48","460"],["motor-driver-v3","Routed","126","1,180"],["led-visor-48x8","2 unrouted","88","720"],["usb-c-breakout","Draft","14","—"]]
+ .map(([b,s,n,c])=>`<tr><td>${b}</td><td><span class="chip ${s==="Routed"?"ok":s==="Draft"?"":"bad"}">${s}</span></td><td class="n">${n}</td><td class="n">${c}</td></tr>`).join("");
+const plugs=[["Ki","KiCad","Open in KiCad 9, two-way sync",1],["Al","Altium Designer","PcbDoc import and export",0],["Fu","Autodesk Fusion","Electronics workspace bridge",0],["Ea","EasyEDA","Cloud project import",1],["Or","Cadence OrCAD","Netlist and Allegro board",0],["Gb","Gerber and ODB++","Fab-ready export",1]];
+$("#plugs").innerHTML=plugs.map(([m,n,d,on],i)=>`<div class="pnl plug${on?" on":""}" id="pl${i}"><div class="top"><span class="mk">${m}</span><div><h3>${n}</h3><small>${d}</small></div><input class="tg" type="checkbox" ${on?"checked":""} aria-label="Connect ${n}" data-pl="${i}"></div><footer><span class="chip ${on?"cu":""}" id="pls${i}">${on?"Connected":"Not connected"}</span><button class="btn ghost" style="min-height:40px;padding:0 10px">Settings</button></footer></div>`).join("");
+document.addEventListener("change",e=>{const t=e.target;if(t.dataset.pl!==undefined){const i=t.dataset.pl;$("#pl"+i).classList.toggle("on",t.checked);const c=$("#pls"+i);c.textContent=t.checked?"Connected":"Not connected";c.classList.toggle("cu",t.checked);toast(t.checked?`${plugs[i][1]} connected`:`${plugs[i][1]} disconnected`)}});
+/* controls */
+$$(".segc").forEach(g=>g.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;g.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b))}));
+$("#eff").oninput=e=>$("#effv").textContent=e.target.value+"%";
+$("#tw").onchange=e=>$("#twv").textContent=e.target.value==="adaptive"?"0.15 mm":e.target.value+" mm";
+$$("[data-t]").forEach(b=>b.onclick=()=>$$("[data-t]").forEach(x=>x.setAttribute("aria-pressed",x===b)));
+const drop=$("#drop"),file=$("#file");
+drop.onclick=()=>file.click();drop.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();file.click()}};
+file.onchange=()=>{if(file.files[0])$("#fname").textContent=file.files[0].name};
+drop.ondragover=e=>{e.preventDefault();drop.classList.add("on")};drop.ondragleave=()=>drop.classList.remove("on");
+drop.ondrop=e=>{e.preventDefault();drop.classList.remove("on");const f=e.dataTransfer.files[0];if(f)$("#fname").textContent=f.name};
+function toast(t){const d=document.createElement("div");d.className="toast";d.innerHTML='<i></i><div><h3></h3></div>';d.querySelector("h3").textContent=t;$("#toasts").append(d);setTimeout(()=>d.remove(),3200)}
+$("#tbtn").onclick=()=>toast("Exported esp32-sensor.kicad_pcb");
+$$("[data-modal]").forEach(b=>b.onclick=()=>{document.getElementById("ws").scrollIntoView({behavior:reduce?"auto":"smooth"});setTimeout(run,reduce?0:500)});
+const log=$("#log");const addLog=t=>{const d=document.createElement("div");const ts=new Date().toTimeString().slice(0,8);d.innerHTML=`<b>${ts}</b>  `;d.append(t);log.prepend(d)};
+["Loaded esp32-sensor.kicad_pcb","Parsed 312 parts, 48 nets","Estimate 460 credits"].forEach(addLog);
+/* board */
+const W=600,H=380;
+const parts=[{x:250,y:130,w:90,h:90,n:"U1_MCU",hot:1},{x:24,y:160,w:44,h:60,n:"J1"},{x:420,y:56,w:64,h:42,n:"L1",hot:1},{x:398,y:252,w:40,h:24,n:"Y1",hot:1},{x:150,y:66,w:30,h:16,n:"C1"},{x:150,y:290,w:30,h:16,n:"C2"},{x:500,y:166,w:64,h:44,n:"U2"},{x:510,y:296,w:52,h:34,n:"J2"}];
+const top=[[[68,175],[120,175],[150,145],[250,145]],[[68,190],[120,190],[150,160],[250,160]],[[68,205],[100,205],[120,225],[120,298],[150,298]],[[340,150],[380,150],[400,130],[420,90]],[[484,77],[540,77],[560,97],[560,166]],[[340,200],[380,200],[400,220],[410,252]],[[295,220],[295,320],[310,335],[510,335]],[[340,182],[500,182]],[[180,74],[220,74],[250,104],[265,130]],[[180,298],[220,298],[270,248],[270,220]]];
+const bot=[[[120,250],[200,250],[220,270]],[[380,110],[380,60],[300,60]],[[460,220],[460,140],[442,126]],[[200,200],[200,120],[300,60]],[[540,250],[460,250],[460,220]]];
+const vias=[[120,250],[380,110],[460,220],[300,60],[200,200],[540,250]];
+const lens=p=>{let L=[0];for(let i=1;i<p.length;i++)L.push(L[i-1]+Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]));return L};
+const TL=top.map(lens),BL=bot.map(lens);
+const at=(p,L,d)=>{for(let i=1;i<p.length;i++)if(d<=L[i]){const f=(d-L[i-1])/(L[i]-L[i-1]||1);return[p[i-1][0]+(p[i][0]-p[i-1][0])*f,p[i-1][1]+(p[i][1]-p[i-1][1])*f]}return p[p.length-1]};
+const part=(g,p,L,d)=>{g.beginPath();g.moveTo(p[0][0],p[0][1]);for(let i=1;i<p.length;i++){if(d>=L[i])g.lineTo(p[i][0],p[i][1]);else{const q=at(p,L,d);g.lineTo(q[0],q[1]);break}}g.stroke()};
+const L={top:true,bot:false,dim:true,em:false};let prog=1,active=0;
+const cv=$("#cv");let sc=1,ox=0,oy=0;
+const fit=()=>{const d=Math.min(devicePixelRatio||1,2),w=cv.offsetWidth,h=cv.offsetHeight;cv.width=w*d;cv.height=h*d;sc=Math.min(w/(W+40),h/(H+40))*d;ox=(cv.width-W*sc)/2;oy=(cv.height-H*sc)/2;if(reduce)draw(0)};
+const ro=new ResizeObserver(fit);ro.observe(cv);
+function draw(t){const g=cv.getContext("2d");g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);g.setTransform(sc,0,0,sc,ox,oy);
+ g.fillStyle="#161616";g.strokeStyle="#2d2d2e";g.lineWidth=1/sc*1.5;g.fillRect(0,0,W,H);g.strokeRect(0,0,W,H);
+ g.lineCap="round";g.lineJoin="round";
+ if(L.dim){g.strokeStyle="#262626";g.lineWidth=.6;g.setLineDash([4,4]);[[295,0,295,H],[0,175,W,175]].forEach(([a,b,c,d])=>{g.beginPath();g.moveTo(a,b);g.lineTo(c,d);g.stroke()});g.setLineDash([]);
+  g.strokeStyle="#5d5e5e";g.fillStyle="#5d5e5e";g.lineWidth=.7;g.font="9px Geist Mono, monospace";g.beginPath();g.moveTo(0,H+12);g.lineTo(W,H+12);g.moveTo(0,H+7);g.lineTo(0,H+17);g.moveTo(W,H+7);g.lineTo(W,H+17);g.stroke();
+  g.fillText("60.00 mm",276,H+26);g.fillText("FIG_01  TOP  REV A",8,-8)}
+ if(L.bot){g.strokeStyle="#4a4a4b";g.lineWidth=1.4;g.setLineDash([3,3]);bot.forEach(p=>{g.beginPath();p.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.stroke()});g.setLineDash([])}
+ if(L.top){top.forEach((p,i)=>{const T=TL[i][TL[i].length-1],d=Math.max(0,Math.min(1,prog*top.length-i))*T;if(d<=0)return;
+   if(i===active){g.save();g.shadowColor="rgba(221,164,136,.6)";g.shadowBlur=10*sc;g.strokeStyle="#dda488";g.lineWidth=2;part(g,p,TL[i],d);g.restore()}
+   else{g.strokeStyle="#6b6a69";g.lineWidth=1.3;part(g,p,TL[i],d)}})}
+ vias.forEach(([x,y])=>{g.strokeStyle="#7a7978";g.lineWidth=1;g.beginPath();g.arc(x,y,4,0,7);g.stroke()});
+ parts.forEach(p=>{g.fillStyle="#1c1c1c";g.strokeStyle="#2d2d2d";g.lineWidth=1;g.fillRect(p.x,p.y,p.w,p.h);g.strokeRect(p.x+.5,p.y+.5,p.w-1,p.h-1);
+  g.fillStyle="#3a3939";const n=Math.max(2,Math.floor(p.w/12));for(let i=0;i<n;i++){const px=p.x+6+i*(p.w-12)/(n-1||1);g.fillRect(px-1.5,p.y-3,3,3);g.fillRect(px-1.5,p.y+p.h,3,3)}
+  g.fillStyle="#7f7e7c";g.font="9px Geist Mono, monospace";g.textAlign="center";g.fillText(p.n,p.x+p.w/2,p.y+p.h/2+3);g.textAlign="start"});
+ if(L.em){const br=.5+.5*Math.sin(t/6000*6.283);parts.filter(p=>p.hot).forEach(p=>{const cx=p.x+p.w/2,cy=p.y+p.h/2,R=Math.max(p.w,p.h)*1.2;const gr=g.createRadialGradient(cx,cy,R*.3,cx,cy,R);gr.addColorStop(0,`rgba(221,164,136,${.05+.06*br})`);gr.addColorStop(1,"rgba(221,164,136,0)");g.fillStyle=gr;g.fillRect(cx-R,cy-R,R*2,R*2)})}
+ if(L.top&&prog>=1){const p=top[active],Lr=TL[active],T=Lr[Lr.length-1],d=(t*.045)%T,[x,y]=at(p,Lr,d),f=Math.min(1,d/20,(T-d)/20);
+  const h=g.createRadialGradient(x,y,0,x,y,12);h.addColorStop(0,`rgba(255,214,190,${.4*f})`);h.addColorStop(1,"rgba(221,164,136,0)");g.fillStyle=h;g.fillRect(x-12,y-12,24,24);g.fillStyle=`rgba(255,236,224,${f})`;g.beginPath();g.arc(x,y,1.8,0,7);g.fill()}
+}
+function loop(t){draw(t);requestAnimationFrame(loop)}
+requestAnimationFrame(t=>{fit();reduce?draw(0):loop(t)});
+$$(".lay button").forEach(b=>b.onclick=()=>{const k=b.dataset.l;L[k]=!L[k];b.setAttribute("aria-pressed",L[k]);if(reduce)draw(0)});
+cv.addEventListener("click",e=>{active=(active+1)%top.length;if(reduce)draw(0)});
+/* run */
+const steps=[["01","Placing fanout","Breaking out the MCU and connector pins onto the grid."],["02","Routing nets","Shortest nets first, power last."],["03","Optimising traces","AI routing is cutting trace length and crosstalk on the high-speed pairs."],["04","Analysing signal integrity","Checking impedance and skew on USB and the crystal."],["05","Design rule check","Clearance, annular ring and keep-outs."]];
+let running=false;
+function run(){if(running)return;running=true;const btn=$("#run");btn.disabled=true;btn.textContent="Routing…";prog=0;const t0=performance.now(),dur=reduce?10:7000;addLog(`Run started · ${$("#opt").value} · via ${esc($("#via").value)} mm`);
+ const tick=()=>{const p=Math.min(1,(performance.now()-t0)/dur);prog=p;const s=steps[Math.min(4,Math.floor(p*5))];
+  $("#stCap").textContent="Net processing / "+s[0];$("#stTitle").textContent=s[1];$("#stBody").textContent=s[2];$("#stBar").style.width=(p*100)+"%";
+  $("#stStep").textContent=`Net ${Math.round(p*48)} of 48`;$("#stPct").textContent=Math.round(p*100)+"% complete";if(reduce)draw(0);
+  if(p<1)requestAnimationFrame(tick);else{running=false;btn.disabled=false;btn.textContent="Run autorouter";$("#stCap").textContent="Net processing / done";$("#stTitle").textContent="Routing finished";$("#stBody").textContent="48 of 48 nets, 0 DRC errors. Click a trace on the board to follow its charge.";$("#stStep").textContent="DRC 0 errors";addLog("Run finished · 48/48 nets · DRC 0");toast("Routing finished")}};
+ requestAnimationFrame(tick)}
+$("#run").onclick=run;
+}
+</script>
+</body></html>

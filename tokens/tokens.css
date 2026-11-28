@@ -1,0 +1,58 @@
+/* AutoRouting design tokens — theme 01 "graphite and copper".
+   Source of truth: reference-html/ui-kit.html (canonical names) and reference-html/storyboard.html (aliases below).
+   Load assets/fonts/fonts.css first. */
+:root{
+  color-scheme:dark;
+
+  /* Ground and surfaces */
+  --bg:#0d0d0e;        /* canvas: page and workspace ground (near black, not #000) */
+  --panel:#171717;     /* cards, inspector, menus */
+  --panel2:#1a1a1a;    /* raised panel; base of the warm wash */
+  --field:#111111;     /* inputs and wells */
+  --board:#161616;     /* PCB substrate */
+  --part:#1c1c1c;      /* component bodies on the board */
+  --line:#2e2e2f;      /* 1px borders, dividers */
+  --line2:#242425;     /* faint dividers, table rules */
+  --dot:#232325;       /* dot-grid dots (or #ffffff0d) */
+
+  /* Text */
+  --ink:#f2f1ef;       /* primary text, primary button fill */
+  --mid:#a3a2a0;       /* body copy, labels */
+  --dim:#5d5e5e;       /* secondary text, idle layers, captions */
+
+  /* The one accent: peach copper. Live things only. */
+  --cu:#dda488;               /* active route, current step, selection, focus, labels */
+  --cu-fill:#322c27;          /* active tool / selected chip background */
+  --cu-line:#5a4c43;          /* copper-tinted border for chips and focus */
+  --cu-glow:rgba(221,164,136,.35);
+  --cu-wash:rgba(221,164,136,.10); /* radial warm wash, top-right of status cards */
+
+  /* Status */
+  --ok:#9fc7a0;
+  --bad:#e5806b;
+
+  /* Primary button */
+  --pri:#fefefe;
+  --pri-ink:#0d0d0e;
+
+  /* Type */
+  --sans:"Geist",ui-sans-serif,system-ui,sans-serif;
+  --mono:"Geist Mono",ui-monospace,Menlo,monospace;
+
+  /* Radii */
+  --r-field:10px; --r:14px; --r-shell:20px; --r-pill:999px;
+
+  /* Texture */
+  --grid-size:22px;     /* dot grid every 22–24px, 1px dots */
+  --grain-opacity:.07;  /* fractal-noise overlay, mix-blend overlay */
+
+  /* Storyboard aliases (storyboard.html uses these names) */
+  --mute:var(--mid); --accent:var(--cu); --active:var(--cu-fill); --priInk:var(--pri-ink);
+  --display:var(--sans); --ri:var(--r-field);
+}
+
+/* Ground: dot grid + film grain. Apply to body. */
+.ar-ground{background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans);
+  background-image:radial-gradient(#ffffff0d 1px,transparent 1.3px);background-size:24px 24px}
+.ar-ground::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;opacity:var(--grain-opacity);mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
